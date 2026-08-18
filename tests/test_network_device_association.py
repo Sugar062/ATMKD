@@ -52,7 +52,10 @@ def test_devices_display_never_shows_zero_for_unknown():
 def test_network_upsert_persists_null_connected_devices_by_default(db):
     repo = NetworkRepository(db=db)
     network_id = repo.upsert(_network())
+    assert network_id is not None
+
     stored = repo.get_by_id(network_id)
+    assert stored is not None
     assert stored.connected_devices is None
     assert stored.device_info_available is False
     assert stored.devices == []
@@ -63,6 +66,8 @@ def test_associate_devices_sets_count_and_join_rows(db):
     nd_repo = NetworkDeviceRepository(db=db)
 
     network_id = net_repo.upsert(_network())
+    assert network_id is not None
+
     devices = [_device("11:22:33:44:55:01"), _device("11:22:33:44:55:02", ip="192.168.1.6")]
     nd_repo.replace_devices_for_network(network_id, devices)
 
@@ -78,9 +83,11 @@ def test_network_repository_join_populates_devices(db):
     net = _network()
     net.connected_devices = 1
     network_id = net_repo.upsert(net)
+    assert network_id is not None
     nd_repo.replace_devices_for_network(network_id, [_device("11:22:33:44:55:03")])
 
     stored = net_repo.get_by_bssid(net.bssid)
+    assert stored is not None
     assert stored.device_info_available is True
     assert len(stored.devices) == 1
     assert stored.devices[0].mac_address == "11:22:33:44:55:03"
@@ -94,6 +101,8 @@ def test_devices_are_scoped_to_their_own_network_only(db):
 
     mahar_id = net_repo.upsert(_network(bssid="AA:AA:AA:AA:AA:01", ssid="Mahar Net"))
     home_id = net_repo.upsert(_network(bssid="AA:AA:AA:AA:AA:02", ssid="Home WiFi"))
+    assert mahar_id is not None
+    assert home_id is not None
 
     nd_repo.replace_devices_for_network(mahar_id, [_device("11:11:11:11:11:11")])
     nd_repo.replace_devices_for_network(home_id, [_device("22:22:22:22:22:22")])
@@ -110,6 +119,7 @@ def test_replace_devices_drops_stale_associations(db):
     nd_repo = NetworkDeviceRepository(db=db)
 
     network_id = net_repo.upsert(_network())
+    assert network_id is not None
     nd_repo.replace_devices_for_network(network_id, [_device("33:33:33:33:33:33")])
     assert nd_repo.count_for_network(network_id) == 1
 
