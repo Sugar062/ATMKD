@@ -23,6 +23,10 @@ HEADINGS = {
 class NetworkTable(ttk.Treeview):
     def __init__(self, parent, on_select=None, on_double_click=None):
         style = ttk.Style()
+        # Windows' default ttk themes ignore custom Treeview.Heading
+        # colors — 'clam' actually honors them. Safe to call repeatedly.
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
         style.configure(
             "Dark.Treeview",
             background=palette.surface,
@@ -36,8 +40,10 @@ class NetworkTable(ttk.Treeview):
             background=palette.surface_alt,
             foreground=palette.text,
             font=("Segoe UI", 9, "bold"),
+            relief="flat",
         )
         style.map("Dark.Treeview", background=[("selected", palette.accent)])
+        style.map("Dark.Treeview.Heading", background=[("active", palette.border)])
 
         super().__init__(
             parent, columns=COLUMNS, show="headings", style="Dark.Treeview", height=12

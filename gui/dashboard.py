@@ -1,10 +1,15 @@
 """
 Dashboard page: at-a-glance stats, latest scan summary, and network table.
 
-Connected-device counts shown here are always per-network (see the
-"Connected Devices" column and NetworkDetailsDialog) — there is no
-global device count card, since a single reliable global figure isn't
-determinable from a nearby WiFi scan (see core/connected_devices.py).
+Connected devices are NOT surfaced on this page. Nearby WiFi scanning
+only reveals access point information — connected-device details are
+only determinable for the ONE network this host is currently,
+authorizedly connected to, so that information is shown exclusively in
+NetworkDetailsDialog (opened by double-clicking a network row below),
+which performs a live device scan for that one network. There is no
+global device count across every nearby network here, since a single
+reliable global figure isn't determinable from a nearby WiFi scan (see
+core/connected_devices.py).
 """
 
 from __future__ import annotations
@@ -16,7 +21,11 @@ from tkinter import messagebox
 from config.settings import palette
 from core import scan_history
 from core.connected_devices import associate_devices_for_network
-from core.network_discovery import get_current_connection_bssid
+from core.network_discovery import (
+    DEFAULT_SSID_FALLBACK,
+    get_current_connection_bssid,
+    get_current_ssid,
+)
 from core.security_analyzer import analyze_network, apply_assessment
 from core.wifi_scanner import scan_networks
 from database.models import NetworkRecord
@@ -124,18 +133,47 @@ class DashboardPage(tk.Frame):
         # Determine which nearby network (if any) this host is actually,
         # authorizedly connected to — device association is only ever
         # attempted for that ONE network, never for every nearby network.
+        #
+        # BSSID is tried first (most precise). If it comes back empty, or
+        # doesn't match any network in *this* scan's results (e.g. a
+        # transient mismatch between the "current connection" command and
+        # the "nearby networks" scan), fall back to matching by SSID so a
+        # real connection isn't reported as "No active Wi-Fi connection"
+        # just because BSSID correlation failed. SSID is looked up lazily
+        # (only when needed) to avoid an extra system command on the
+        # common, successful path.
         current_bssid = get_current_connection_bssid()
+        matched_bssid: str | None = None
+
+        if current_bssid:
+            matched_bssid = next(
+                (
+                    net.bssid
+                    for net in outcome.networks
+                    if normalize_mac(net.bssid) == normalize_mac(current_bssid)
+                ),
+                None,
+            )
+
+        if matched_bssid is None:
+            current_ssid = get_current_ssid()
+            if current_ssid and current_ssid != DEFAULT_SSID_FALLBACK:
+                matched_bssid = next(
+                    (net.bssid for net in outcome.networks if net.ssid == current_ssid),
+                    None,
+                )
+
+        current_association = None  # populated below only for the matching network
 
         assessed: list[NetworkRecord] = []
         for net in outcome.networks:
-            is_current = bool(
-                current_bssid and normalize_mac(net.bssid) == normalize_mac(current_bssid)
-            )
+            is_current = bool(matched_bssid and net.bssid == matched_bssid)
 
             unknown_count = 0
             suspicious = False
             if is_current:
                 association = associate_devices_for_network(is_current_connection=True)
+                current_association = association
                 if association.available:
                     net.device_info_available = True
                     net.devices = association.devices
@@ -176,9 +214,14 @@ class DashboardPage(tk.Frame):
                 assessed, duration_seconds=outcome.duration_seconds, network_ids=network_ids
             )
 
-        self.after(0, lambda: self._on_scan_complete(assessed, outcome, session_id))
+        self.after(
+            0,
+            lambda: self._on_scan_complete(
+                assessed, outcome, session_id, matched_bssid, current_association
+            ),
+        )
 
-    def _on_scan_complete(self, networks, outcome, session_id) -> None:
+    def _on_scan_complete(self, networks, outcome, session_id, matched_bssid, current_association) -> None:
         self._scanning = False
         self.scan_button.config(state="normal", text="Scan Networks")
         self._latest_networks = networks

@@ -21,6 +21,8 @@ try:
     _MATPLOTLIB_AVAILABLE = True
 except ImportError:  # pragma: no cover
     _MATPLOTLIB_AVAILABLE = False
+    Figure = None
+    FigureCanvasTkAgg = None
 
 DATE_FILTERS = ["All Time", "Today", "Last 7 Days", "Last 30 Days"]
 
@@ -86,16 +88,65 @@ class ScanHistoryPage(tk.Frame):
         for card in self.cards.values():
             card.pack(side="left", expand=True, fill="both", padx=6)
 
-        body = tk.Frame(self, bg=palette.background)
-        body.pack(fill="both", expand=True, padx=20, pady=(0, 20))
+        body_wrap = tk.Frame(self, bg=palette.background)
+        body_wrap.pack(fill="both", expand=True, padx=0, pady=0)
+
+        # Everything below the stats cards (table + trend chart) lives in a
+        # scrollable region. Without this, a fixed-height Treeview plus a
+        # fixed-height chart can together exceed the visible window and
+        # the Security Score Trend chart ends up silently cut off below
+        # the fold with no way to reach it.
+        body_canvas = tk.Canvas(body_wrap, bg=palette.background, highlightthickness=0)
+        body_scrollbar = tk.Scrollbar(body_wrap, orient="vertical", command=body_canvas.yview)
+        body = tk.Frame(body_canvas, bg=palette.background)
+        body.bind("<Configure>", lambda _e: body_canvas.configure(scrollregion=body_canvas.bbox("all")))
+        body_window = body_canvas.create_window((0, 0), window=body, anchor="nw")
+        body_canvas.configure(yscrollcommand=body_scrollbar.set)
+        body_canvas.bind(
+            "<Configure>", lambda e: body_canvas.itemconfig(body_window, width=e.width)
+        )
+        body_canvas.pack(side="left", fill="both", expand=True, padx=20)
+        body_scrollbar.pack(side="right", fill="y")
+
+        def _on_mousewheel(event) -> None:
+            delta = -1 if getattr(event, "num", None) == 4 else 1 if getattr(event, "num", None) == 5 else -event.delta // 120
+            body_canvas.yview_scroll(delta, "units")
+
+        def _bind_mousewheel(_event=None) -> None:
+            body_canvas.bind_all("<MouseWheel>", _on_mousewheel)
+            body_canvas.bind_all("<Button-4>", _on_mousewheel)
+            body_canvas.bind_all("<Button-5>", _on_mousewheel)
+
+        def _unbind_mousewheel(_event=None) -> None:
+            body_canvas.unbind_all("<MouseWheel>")
+            body_canvas.unbind_all("<Button-4>")
+            body_canvas.unbind_all("<Button-5>")
+
+        # Only capture the mouse wheel while hovering this page, so it
+        # doesn't hijack scrolling anywhere else in the app.
+        body_canvas.bind("<Enter>", _bind_mousewheel)
+        body_canvas.bind("<Leave>", _unbind_mousewheel)
 
         style = ttk.Style()
+        # Windows' default ttk themes ignore custom Treeview.Heading
+        # colors, which is why header rows can render plain white
+        # regardless of what's configured below — 'clam' actually
+        # honors them. Safe to call even if already set elsewhere.
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
         style.configure(
             "History.Treeview", background=palette.surface, fieldbackground=palette.surface,
             foreground=palette.text, rowheight=26,
         )
+        style.map("History.Treeview", background=[("selected", palette.accent)])
+        style.configure(
+            "History.Treeview.Heading",
+            background=palette.surface_alt, foreground=palette.text,
+            font=("Segoe UI", 9, "bold"), relief="flat",
+        )
+        style.map("History.Treeview.Heading", background=[("active", palette.border)])
         self.tree = ttk.Treeview(
-            body, columns=COLUMNS, show="headings", style="History.Treeview", height=10,
+            body, columns=COLUMNS, show="headings", style="History.Treeview", height=8,
             selectmode="extended",
         )
         headings = {
@@ -106,11 +157,19 @@ class ScanHistoryPage(tk.Frame):
         for col in COLUMNS:
             self.tree.heading(col, text=headings[col])
             self.tree.column(col, width=100)
-        self.tree.pack(fill="both", expand=True)
+        self.tree.pack(fill="x", pady=(0, 16))
 
         if _MATPLOTLIB_AVAILABLE:
-            self.chart_frame = tk.Frame(self, bg=palette.background)
-            self.chart_frame.pack(fill="both", expand=False, padx=20, pady=(0, 20))
+            chart_header = tk.Frame(body, bg=palette.background)
+            chart_header.pack(fill="x", pady=(0, 4))
+            tk.Label(
+                chart_header, text="Security Score Trend", bg=palette.background,
+                fg=palette.text, font=("Segoe UI", 13, "bold"),
+            ).pack(side="left")
+
+            self.chart_frame = tk.Frame(body, bg=palette.surface, height=340)
+            self.chart_frame.pack(fill="both", expand=False, pady=(0, 20))
+            self.chart_frame.pack_propagate(False)
         else:
             self.chart_frame = None
 
@@ -160,20 +219,66 @@ class ScanHistoryPage(tk.Frame):
         for widget in self.chart_frame.winfo_children():
             widget.destroy()
 
-        stats = compute_history_statistics()
-        if not stats.score_trend:
+        if not _MATPLOTLIB_AVAILABLE:
+            tk.Label(
+                self.chart_frame,
+                text="Charts are unavailable because matplotlib is not installed.",
+                bg=palette.surface, fg=palette.text_muted, font=("Segoe UI", 10),
+            ).pack(expand=True)
             return
 
-        fig = Figure(figsize=(9, 2.2), dpi=100, facecolor=palette.background)
+        stats = compute_history_statistics()
+        if not stats.score_trend:
+            tk.Label(
+                self.chart_frame,
+                text="Not enough data yet — run a few scans to see the security score trend.",
+                bg=palette.surface, fg=palette.text_muted, font=("Segoe UI", 10),
+            ).pack(expand=True)
+            return
+
+        points = stats.score_trend  # list[(scan_time_iso, score)], oldest -> newest
+        x = list(range(len(points)))
+        y = [score for _, score in points]
+
+        # The availability check above guarantees these imports at runtime;
+        # make that narrowing explicit for static type checkers.
+        assert Figure is not None
+        assert FigureCanvasTkAgg is not None
+        fig = Figure(figsize=(10, 4.4), dpi=100, facecolor=palette.surface)
         ax = fig.add_subplot(111)
         ax.set_facecolor(palette.surface)
-        x = list(range(len(stats.score_trend)))
-        y = [score for _, score in stats.score_trend]
-        ax.plot(x, y, color=palette.accent, marker="o")
-        ax.set_title("Security Score Trend", color=palette.text, fontsize=9)
-        ax.tick_params(colors=palette.text_muted, labelsize=7)
+
+        # Line + markers + a light fill so the trend is unmistakable even
+        # at a glance. The y-axis gridlines (0-100) already make each
+        # point's approximate score readable, so no per-point number
+        # labels are drawn on the line itself.
+        ax.plot(
+            x, y, color=palette.accent, marker="o", markersize=7,
+            markerfacecolor=palette.accent, markeredgecolor=palette.surface,
+            markeredgewidth=1.5, linewidth=2.5, zorder=3,
+        )
+        ax.fill_between(x, y, 0, color=palette.accent, alpha=0.15, zorder=1)
+
+        ax.set_ylim(0, 100)
+        ax.set_ylabel("Security Score", color=palette.text_muted, fontsize=9)
+        ax.grid(True, axis="y", color=palette.border, linewidth=0.5, alpha=0.6, zorder=0)
+
+        # X-axis: real dates instead of bare indices, thinned out so
+        # labels never overlap even with many scan sessions.
+        labels = []
+        for scan_time, _ in points:
+            parsed = parse_iso(scan_time)
+            labels.append(parsed.strftime("%m/%d %H:%M") if parsed else scan_time)
+        max_labels = 10
+        step = max(1, len(labels) // max_labels)
+        ax.set_xticks(x[::step])
+        ax.set_xticklabels(labels[::step], rotation=30, ha="right", fontsize=8)
+
+        ax.tick_params(colors=palette.text_muted, labelsize=8)
         for spine in ax.spines.values():
             spine.set_color(palette.border)
+
+        fig.tight_layout()
 
         canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
         canvas.draw()

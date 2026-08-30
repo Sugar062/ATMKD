@@ -418,10 +418,25 @@ class DeviceRepository:
         rows = self.db.fetch_all("SELECT * FROM devices ORDER BY risk_score DESC")
         return [self._row_to_record(row) for row in rows]
 
-    def set_trusted(self, mac_address: str, trusted: bool) -> None:
+    def get_by_mac(self, mac_address: str) -> DeviceRecord | None:
+        row = self.db.fetch_one("SELECT * FROM devices WHERE mac_address = ?", (mac_address,))
+        return self._row_to_record(row) if row else None
+
+    def set_trusted(self, device: DeviceRecord, trusted: bool) -> None:
+        """
+        Mark (or unmark) a device as trusted.
+
+        Persists a ``devices`` row for it first if one doesn't exist yet
+        — e.g. it was only just discovered by a live Rescan in the
+        Network Details dialog and hasn't been through the dashboard's
+        own scan-persist flow (``NetworkDeviceRepository.
+        replace_devices_for_network``) yet. Without this, toggling trust
+        on a freshly-scanned device would silently update zero rows.
+        """
+        self.upsert(device)
         self.db.execute(
             "UPDATE devices SET trusted = ? WHERE mac_address = ?",
-            (int(trusted), mac_address),
+            (int(trusted), device.mac_address),
         )
 
     def history_for_device(self, device_id: int, limit: int = 50) -> list[sqlite3.Row]:

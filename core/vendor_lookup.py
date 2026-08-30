@@ -1,56 +1,88 @@
 """
-Best-effort MAC OUI -> vendor lookup.
+MAC OUI -> vendor lookup.
 
-Ships with a small built-in table covering common consumer/network vendors
-so the app works fully offline. Never fabricates a vendor — unmatched
-prefixes are reported as 'Unknown'.
+Backed by data/oui_vendors.txt: a ~38,400-entry, verified snapshot of the
+official IEEE Registration Authority MAC address registry
+(https://standards-oui.ieee.org/oui/oui.txt), redistributed here under
+Apache License 2.0 — see data/oui_vendors_ATTRIBUTION.txt for the full
+provenance and license. This covers essentially every organization that
+has ever registered a MAC prefix, including phone makers (Apple,
+Samsung, Xiaomi, Huawei, ...), network chipset makers (Intel, Realtek,
+Qualcomm Atheros, Broadcom, MediaTek, ...), and PC/laptop OEMs
+(ASUSTek, Micro-Star International/MSI, Dell, HP, Lenovo, ...).
+
+Loaded once, lazily, into an in-memory dict — no network access, no new
+runtime dependency beyond the standard library. Never fabricates a
+vendor: unmatched prefixes are reported as 'Unknown', and if the data
+file is ever missing/corrupted, a tiny built-in fallback table (below)
+is used instead of crashing.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from utils.logger import get_logger
 from utils.validators import is_valid_mac
 
-# A small, illustrative OUI table (first 3 octets, upper-case, colon-joined).
-# Not exhaustive — real deployments could extend this from a downloaded
-# IEEE OUI database, kept out of scope here to avoid network dependencies.
-_OUI_TABLE: dict[str, str] = {
-    "3C:5A:B4": "Google",
-    "F4:F5:D8": "Google",
-    "A4:83:E7": "Apple",
-    "F0:18:98": "Apple",
-    "AC:DE:48": "Apple",
-    "3C:D9:2B": "Hewlett Packard",
-    "00:1A:11": "Google",
-    "00:0C:29": "VMware",
-    "00:50:56": "VMware",
-    "08:00:27": "Oracle VirtualBox",
-    "B8:27:EB": "Raspberry Pi Foundation",
-    "DC:A6:32": "Raspberry Pi Foundation",
-    "E4:5F:01": "Raspberry Pi Foundation",
-    "00:1B:63": "Apple",
-    "3C:15:C2": "Apple",
-    "68:D9:3C": "TP-Link",
-    "50:C7:BF": "TP-Link",
-    "C4:E9:84": "TP-Link",
-    "94:10:3E": "Belkin",
-    "00:17:88": "Philips (Hue)",
-    "18:B4:30": "Nest Labs",
-    "64:16:66": "Amazon Technologies",
-    "AC:63:BE": "Amazon Technologies",
-    "FC:65:DE": "Amazon Technologies",
-    "00:24:E4": "Withings",
-    "B0:BE:76": "Samsung",
-    "5C:0A:5B": "Samsung",
-    "8C:79:F5": "Samsung",
-    "00:11:32": "Synology",
-    "00:E0:4C": "Realtek",
-    "DC:A6:32:0": "Raspberry Pi",
+logger = get_logger(__name__)
+
+_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "oui_vendors.txt"
+
+# Used only if data/oui_vendors.txt is missing or fails to load — keeps
+# the app from ever crashing over this, at the cost of far narrower
+# coverage than the bundled database above.
+_FALLBACK_OUI_TABLE: dict[str, str] = {
+    "A483E7": "Apple",
+    "F01898": "Apple",
+    "ACDE48": "Apple",
+    "5C0A5B": "Samsung",
+    "8C79F5": "Samsung",
+    "B827EB": "Raspberry Pi Foundation",
+    "000C29": "VMware",
+    "005056": "VMware",
+    "080027": "Oracle VirtualBox",
+    "00E04C": "Realtek",
 }
+
+_vendor_table: dict[str, str] | None = None
+
+
+def _load_vendor_table() -> dict[str, str]:
+    global _vendor_table
+    if _vendor_table is not None:
+        return _vendor_table
+
+    table: dict[str, str] = {}
+    try:
+        with _DATA_PATH.open("r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                line = line.strip()
+                if not line or ":" not in line:
+                    continue
+                prefix, _, vendor = line.partition(":")
+                prefix = prefix.strip().upper()
+                vendor = vendor.strip()
+                if len(prefix) == 6 and vendor:
+                    table[prefix] = vendor
+        if table:
+            logger.info("Loaded %d OUI vendor entries from %s", len(table), _DATA_PATH)
+        else:
+            raise ValueError("Parsed 0 entries")
+    except Exception as exc:  # noqa: BLE001 - never let a bad data file break the app
+        logger.warning(
+            "Could not load %s (%s); using small built-in fallback vendor table.",
+            _DATA_PATH, exc,
+        )
+        table = dict(_FALLBACK_OUI_TABLE)
+
+    _vendor_table = table
+    return table
 
 
 def lookup_vendor(mac_address: str | None) -> str:
     """Return the best-effort vendor name for a MAC address, or 'Unknown'."""
     if mac_address is None or not is_valid_mac(mac_address):
         return "Unknown"
-    prefix = mac_address.strip().upper().replace("-", ":")[:8]
-    return _OUI_TABLE.get(prefix, "Unknown")
+    prefix = mac_address.strip().upper().replace("-", ":").replace(":", "")[:6]
+    return _load_vendor_table().get(prefix, "Unknown")

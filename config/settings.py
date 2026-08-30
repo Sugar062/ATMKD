@@ -71,7 +71,16 @@ class Settings:
     )
     auto_save_history: bool = field(default_factory=lambda: _get_bool("AUTO_SAVE_HISTORY", True))
     device_scan_timeout_seconds: int = field(
-        default_factory=lambda: _get_int("DEVICE_SCAN_TIMEOUT", 15)
+        default_factory=lambda: _get_int("DEVICE_SCAN_TIMEOUT", 3)
+    )
+    device_ping_sweep_enabled: bool = field(
+        default_factory=lambda: _get_bool("DEVICE_PING_SWEEP_ENABLED", True)
+    )
+    device_ping_sweep_timeout_ms: int = field(
+        default_factory=lambda: _get_int("DEVICE_PING_SWEEP_TIMEOUT_MS", 400)
+    )
+    device_ping_sweep_max_workers: int = field(
+        default_factory=lambda: _get_int("DEVICE_PING_SWEEP_MAX_WORKERS", 120)
     )
 
     # GUI

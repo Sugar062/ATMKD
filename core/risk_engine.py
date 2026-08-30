@@ -108,16 +108,32 @@ def calculate_network_risk(
         factors.append(RiskFactor("Suspicious condition detected", 10))
 
     # --- Connected device context (only when reliably determined) --------------
+    device_factors: list[RiskFactor] = []
     if unknown_device_count == 1:
-        factors.append(RiskFactor("1 unknown device detected", 10))
+        device_factors.append(RiskFactor("1 unknown device detected", 10))
     elif unknown_device_count > 1:
-        factors.append(
+        device_factors.append(
             RiskFactor(f"Multiple unknown devices detected ({unknown_device_count})", 15)
         )
     if suspicious_device_detected:
-        factors.append(RiskFactor("Suspicious device condition detected", 20))
+        device_factors.append(RiskFactor("Suspicious device condition detected", 20))
 
-    raw_score = sum(f.points for f in factors)
+    config_score = sum(f.points for f in factors)
+    device_points = sum(f.points for f in device_factors)
+    factors.extend(device_factors)
+
+    if config_score <= LOW_MAX:
+        # The network's OWN configuration (authentication, encryption,
+        # WPS, etc.) is already secure enough to be LOW on its own —
+        # unidentified/suspicious devices are a signal worth
+        # investigating, but they should not by themselves push a
+        # securely-configured network into MEDIUM or HIGH. If the
+        # configuration itself is already risky (config_score > LOW_MAX),
+        # device factors continue to add normally below.
+        raw_score = min(config_score + device_points, LOW_MAX)
+    else:
+        raw_score = config_score + device_points
+
     score = max(0, min(MAX_SCORE, raw_score))
     level = classify_level(score)
 
