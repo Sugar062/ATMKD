@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import tkinter as tk
 from tkinter import messagebox
 
@@ -28,7 +30,7 @@ def verify_environment(logger) -> list[str]:
     warnings: list[str] = []
 
     for module_name, message in (
-        ("scapy", "Scapy not installed — device discovery will use the ARP cache fallback."),
+        ("scapy", "Scapy not installed — ARP discovery is unavailable; Wi-Fi rules remain available."),
         ("reportlab", "ReportLab not installed — PDF export will be unavailable (CSV still works)."),
         ("matplotlib", "Matplotlib not installed — history charts will be unavailable."),
     ):

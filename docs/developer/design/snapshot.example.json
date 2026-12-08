@@ -1,0 +1,73 @@
+{
+  "schema_version": "0.2-draft",
+  "snapshot_id": "snapshot-synthetic-001",
+  "created_at": "2026-12-07T00:00:00Z",
+  "synthetic": true,
+  "target": {
+    "target_id": "target-synthetic-001",
+    "kind": "observed_ap",
+    "ssid_display": "Synthetic Example",
+    "bssid": "02:00:00:00:00:01",
+    "interface_id": "synthetic-interface"
+  },
+  "scope": {
+    "configuration": true,
+    "administration": false,
+    "local_devices": false,
+    "intrusion_detection": false,
+    "usage_context": "unknown"
+  },
+  "evidence": [
+    {
+      "evidence_id": "ev-synthetic-001",
+      "target_id": "target-synthetic-001",
+      "field_name": "protocol",
+      "raw_value": "WPA2-Personal",
+      "normalized_value": "WPA2-Personal",
+      "source_type": "automatically_observed",
+      "source_tool": "synthetic_fixture",
+      "observed_at": "2026-12-07T00:00:00Z",
+      "verification_status": "unverified",
+      "availability_status": "known",
+      "notes": "Synthetic design example; not a real scan.",
+      "information_basis": "observed"
+    },
+    {
+      "evidence_id": "ev-synthetic-002",
+      "target_id": "target-synthetic-001",
+      "field_name": "pmf_required",
+      "raw_value": null,
+      "normalized_value": null,
+      "source_type": "automatically_observed",
+      "source_tool": "synthetic_fixture",
+      "observed_at": "2026-12-07T00:00:00Z",
+      "verification_status": "unverified",
+      "availability_status": "not_observed",
+      "notes": "Missing PMF is not false.",
+      "information_basis": "observed"
+    }
+  ],
+  "field_resolutions": [
+    {
+      "field_name": "protocol",
+      "state": "known",
+      "candidate_evidence_ids": [
+        "ev-synthetic-001"
+      ],
+      "chosen_evidence_ids": [
+        "ev-synthetic-001"
+      ],
+      "reason": "One supplied synthetic observation; not independently verified."
+    },
+    {
+      "field_name": "pmf_required",
+      "state": "not_observed",
+      "candidate_evidence_ids": [
+        "ev-synthetic-002"
+      ],
+      "chosen_evidence_ids": [],
+      "reason": "No PMF value observed."
+    }
+  ],
+  "assessment_mode": "quick"
+}

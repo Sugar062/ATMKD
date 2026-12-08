@@ -6,6 +6,9 @@ venv/
 .env
 
 data/*.db
+data/*.db-wal
+data/*.db-shm
+*.db-journal
 logs/*.log
 reports/generated/*
 !reports/generated/.gitkeep
@@ -15,5 +18,14 @@ reports/generated/*
 .coverage
 htmlcov/
 
+# Local audit/research artifacts; supplied books and real network data stay private.
+.venv-phase0/
+.local/
+
 .DS_Store
 Thumbs.db
+
+# User-selected provider configuration can contain bearer tokens/header secrets.
+config.toml
+*.local.toml
+*.local.json

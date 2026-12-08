@@ -1,0 +1,178 @@
+{
+  "verified_at": "2026-12-07T13:11:34.957679+00:00",
+  "design_version": "0.2-approved",
+  "scope": "schema/documents verification; engine tests run separately with pytest",
+  "passed": 20,
+  "failed": 0,
+  "checks": [
+    {
+      "check": "labelled synthetic example",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "check": "known evidence cannot be null",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "not observed cannot silently become false",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "explicit known false is valid",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "check": "observed AP requires BSSID",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "intrusion detection cannot enter declared scope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "unrecognized top-level property rejected",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "invalid timestamp rejected",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "assessment mode is explicit",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "Quick cannot silently include administration",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "Quick does not start local device scope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "Advanced accepts missing administrative evidence",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "check": "Quick excludes reported configuration",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "Advanced accepts unverified reported configuration",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "check": "verified requires a recorded explanation",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "new documentation local links",
+      "links_checked": 50,
+      "broken": [],
+      "passed": true
+    },
+    {
+      "check": "draft registry IDs",
+      "rule_ids": [
+        "WIFI-OPEN-001",
+        "WIFI-OWE-001",
+        "WIFI-PROT-001",
+        "WIFI-PROT-002",
+        "WIFI-ENC-001",
+        "WIFI-ENC-002",
+        "WIFI-MODE-001",
+        "WIFI-PMF-001",
+        "WIFI-PMF-002",
+        "WIFI-WPS-001",
+        "WIFI-WPS-002",
+        "WIFI-PASS-001",
+        "WIFI-ADMIN-001",
+        "WIFI-ADMIN-002",
+        "WIFI-ISO-001",
+        "WIFI-ISO-002",
+        "WIFI-REMOTE-001",
+        "WIFI-ENT-001"
+      ],
+      "criterion_ids": [
+        "C-OPEN",
+        "C-PROT",
+        "C-AUTH",
+        "C-ENC",
+        "C-PMF",
+        "C-WPS",
+        "C-PASS",
+        "C-ADMIN",
+        "C-FW",
+        "C-ISO",
+        "C-REMOTE",
+        "C-ENT"
+      ],
+      "passed": true
+    },
+    {
+      "check": "explicit mode mapping",
+      "quick_rule_ids": [
+        "WIFI-OPEN-001",
+        "WIFI-OWE-001",
+        "WIFI-PROT-001",
+        "WIFI-PROT-002",
+        "WIFI-ENC-001",
+        "WIFI-ENC-002",
+        "WIFI-PMF-001",
+        "WIFI-PMF-002",
+        "WIFI-WPS-002"
+      ],
+      "advanced_only_rule_ids": [
+        "WIFI-MODE-001",
+        "WIFI-WPS-001",
+        "WIFI-PASS-001",
+        "WIFI-ADMIN-001",
+        "WIFI-ADMIN-002",
+        "WIFI-ISO-001",
+        "WIFI-ISO-002",
+        "WIFI-REMOTE-001",
+        "WIFI-ENT-001"
+      ],
+      "passed": true
+    },
+    {
+      "check": "criteria map to all catalog rule IDs",
+      "passed": true
+    },
+    {
+      "check": "reference IDs unique",
+      "entries": 46,
+      "passed": true
+    }
+  ]
+}

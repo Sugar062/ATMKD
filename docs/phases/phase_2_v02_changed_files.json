@@ -1,0 +1,147 @@
+{
+  "design_version": "0.2-draft",
+  "files": [
+    {
+      "file": "docs/00_project_overview.md",
+      "change": "modified",
+      "sha256": "7af30ce2ac41851a40c0831f4c086f10b95ee46b63d63f091586a4aa1ace94e0"
+    },
+    {
+      "file": "docs/02_project_contributions.md",
+      "change": "modified",
+      "sha256": "33f15068f458b57af263a949bc4768b30008a5b68b30fabe8363c67de52000ea"
+    },
+    {
+      "file": "docs/03_data_collection_capabilities.md",
+      "change": "modified",
+      "sha256": "bbc32b7a35126f9f990c0df57ecf9cf947e7feeb3e7d40b478955bf16ae943c5"
+    },
+    {
+      "file": "docs/04_security_criteria.md",
+      "change": "modified",
+      "sha256": "1d40f3b633c9cc324be3ff0b7060f75357b78b9b4ade6f0a9ef2121d7cd1b2bd"
+    },
+    {
+      "file": "docs/05_security_rules_catalog.md",
+      "change": "modified",
+      "sha256": "33466e3596c81ff590cdc4b3648fa400fb62359f2cda2716726ba09934444dd6"
+    },
+    {
+      "file": "docs/06_risk_classification_research.md",
+      "change": "modified",
+      "sha256": "a660a40948ebbcd0677bf903b57a34f6662aaae21fc97e9c0d96f7ff31b0bfe6"
+    },
+    {
+      "file": "docs/07_database_design.md",
+      "change": "modified",
+      "sha256": "f60be74f8beafc44847d241b6689109b20b07b326e1569671e572e6e48c203ba"
+    },
+    {
+      "file": "docs/08_testing_strategy.md",
+      "change": "modified",
+      "sha256": "26281733312e57f8a752228822c22514266a97956b59d6c0a167f10ebd07db10"
+    },
+    {
+      "file": "docs/09_manual_test_cases.md",
+      "change": "modified",
+      "sha256": "acd2759284dad03dcefcadc0e8ff8fb2cef7ae15cc46d365834ba09304ad5ff6"
+    },
+    {
+      "file": "docs/10_ai_evaluation.md",
+      "change": "modified",
+      "sha256": "b258ce2a74a11569e7623ca1973d1bbeb70fe0d37a8107fe67d0e6873a874b60"
+    },
+    {
+      "file": "docs/11_architecture.md",
+      "change": "modified",
+      "sha256": "38f88f87124822c78941d4644ed2e38c23360928a64c7532ca19a96e7c304c1a"
+    },
+    {
+      "file": "docs/17_known_limitations.md",
+      "change": "modified",
+      "sha256": "c946adc101506c02ee68c602cff6e50564d86e4356afba07068b7e0d2b3a4462"
+    },
+    {
+      "file": "docs/18_source_code_map.md",
+      "change": "modified",
+      "sha256": "613cc1fa51f5cac2bba9325c77ac27d70688d45b90d597f48e8b82d967b393b0"
+    },
+    {
+      "file": "docs/design/data_schema.md",
+      "change": "modified",
+      "sha256": "8bcb48f14f0245340f99f6c9bb15a61b18c231999b916620c633bdce234d54ca"
+    },
+    {
+      "file": "docs/design/normalized_snapshot.schema.json",
+      "change": "modified",
+      "sha256": "cfc8502782723e21e96d201184205bfb67bfbf9244ca27655b694ec7cea9e058"
+    },
+    {
+      "file": "docs/design/snapshot.example.json",
+      "change": "modified",
+      "sha256": "3fd04afd29d073498aab15a2bd08d8d39e0010182fd585d5aafa1061ed7ecfb6"
+    },
+    {
+      "file": "docs/IMPLEMENTATION_PLAN.md",
+      "change": "modified",
+      "sha256": "a0bb0d3ff9f18722f29025e1a99f846a231860a74449910639cbc290178893d1"
+    },
+    {
+      "file": "docs/phases/phase_2_architecture_assessment_design.md",
+      "change": "modified",
+      "sha256": "1776f0eef54fd453a38508441797c5e1728819070f3b146660eb499ecd74455d"
+    },
+    {
+      "file": "docs/phases/phase_2_v02_revision.md",
+      "change": "added",
+      "sha256": "54b26a3ebabc2ed23be608340b1f1ff8cf99a3c222f3a277aae2cf0b8f62ca96"
+    },
+    {
+      "file": "docs/phases/phase_2_v02_validation_results.json",
+      "change": "added",
+      "sha256": "0b82c2372eb39c78af852b18538cd0772890367b2ab84dc335aa1329b01d1b7d"
+    },
+    {
+      "file": "docs/PROJECT_STATUS.md",
+      "change": "modified",
+      "sha256": "70b8d603066ed37e98e63d808d6e348cc7b372d17484d35dec1f7ec59ba08c20"
+    },
+    {
+      "file": "docs/references.md",
+      "change": "modified",
+      "sha256": "a1c6b24a152c581f22b7a9a129fa7dd80850897ed317e266355f57649673a3cf"
+    },
+    {
+      "file": "docs/research/04_external_literature_review.md",
+      "change": "modified",
+      "sha256": "8788db83e2037ddeb4194cf2fd56bf7daed990cb3733085a76e97081a9473e23"
+    },
+    {
+      "file": "docs/research/06_research_traceability_matrix.md",
+      "change": "modified",
+      "sha256": "88a3d6d4ddd7a419bf980cea8a392bc0658945a926de8eb0cf12eb601663b052"
+    },
+    {
+      "file": "docs/research/external_access_receipts_v02.json",
+      "change": "added",
+      "sha256": "51809f36c07a552ab7db181c033123cde2451a03c78cf5a63a377027e99fe394"
+    },
+    {
+      "file": "docs/research/external_sources_v02.json",
+      "change": "added",
+      "sha256": "ed7a05764e983d937c9237d11c288c40893f79ed75e495bf9ca00b7e36347853"
+    },
+    {
+      "file": "docs/research/reference_catalog.json",
+      "change": "modified",
+      "sha256": "0906ba8a037b13801cbae77e8c41d657c4db1c9b90177c4d6eedbf0c6404e1b0"
+    },
+    {
+      "file": "tools/validate_design.py",
+      "change": "modified",
+      "sha256": "cbf90bfec864b0432fe88808550b9b5894035edc603220b65fb4dbca64a4d4db"
+    }
+  ],
+  "runtime_changed": false,
+  "deleted_original_files": []
+}

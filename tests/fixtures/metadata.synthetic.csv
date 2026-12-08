@@ -1,0 +1,3 @@
+bssid,field_name,value,observed_at,information_basis
+00:11:22:33:44:55,protocol,WPA2-Personal,2026-12-07T00:00:00+00:00,reported
+00:11:22:33:44:55,password_min_length,12,2026-12-07T00:00:00+00:00,reported

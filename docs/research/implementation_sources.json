@@ -1,0 +1,6 @@
+[
+  {"id":"MS-BSS-IMPLEMENTATION","url":"https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/ns-wlanapi-wlan_bss_entry"},
+  {"id":"MS-LIST-IMPLEMENTATION","url":"https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlangetnetworkbsslist"},
+  {"id":"MS-SCAN-IMPLEMENTATION","url":"https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanscan"},
+  {"id":"MS-NOTIFY-IMPLEMENTATION","url":"https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanregisternotification"}
+]

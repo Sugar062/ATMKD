@@ -1,0 +1,46 @@
+[
+  {
+    "id": "MS-BSS-IMPLEMENTATION",
+    "url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/ns-wlanapi-wlan_bss_entry",
+    "accessed_at": "2026-12-07T12:34:57.242987+00:00",
+    "http_status": 200,
+    "resolved_url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/ns-wlanapi-wlan_bss_entry",
+    "sha256": "d23dd3a054db2d6904f2b5e6730316f1c07230776f6d5802554c72586128cefe",
+    "status": "fetched_not_yet_reviewed",
+    "characters": 9907,
+    "review_status": "Relevant syntax, structure members, memory ownership, notification and permission remarks read"
+  },
+  {
+    "id": "MS-LIST-IMPLEMENTATION",
+    "url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlangetnetworkbsslist",
+    "accessed_at": "2026-12-07T12:34:57.245013+00:00",
+    "http_status": 200,
+    "resolved_url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlangetnetworkbsslist",
+    "sha256": "92c0dd81ca5184ad4e1422850a3ff2bbd8d9edcfb476db78396f592210344ae6",
+    "status": "fetched_not_yet_reviewed",
+    "characters": 8934,
+    "review_status": "Relevant syntax, structure members, memory ownership, notification and permission remarks read"
+  },
+  {
+    "id": "MS-SCAN-IMPLEMENTATION",
+    "url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanscan",
+    "accessed_at": "2026-12-07T12:34:57.245588+00:00",
+    "http_status": 200,
+    "resolved_url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanscan",
+    "sha256": "b9f06fdb7f6f11acad784b3392299ccdd998f486bee77cf5aece4e1a8642fbac",
+    "status": "fetched_not_yet_reviewed",
+    "characters": 7619,
+    "review_status": "Relevant syntax, structure members, memory ownership, notification and permission remarks read"
+  },
+  {
+    "id": "MS-NOTIFY-IMPLEMENTATION",
+    "url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanregisternotification",
+    "accessed_at": "2026-12-07T12:34:57.246586+00:00",
+    "http_status": 200,
+    "resolved_url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanregisternotification",
+    "sha256": "8048a17d1770b9f152ff13c52feb877c290e3f2103ec91ce0af0d33621dcdfa2",
+    "status": "fetched_not_yet_reviewed",
+    "characters": 10342,
+    "review_status": "Relevant syntax, structure members, memory ownership, notification and permission remarks read"
+  }
+]

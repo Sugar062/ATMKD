@@ -1,0 +1,77 @@
+[
+  {
+    "id": "FTC-ROUTER",
+    "url": "https://consumer.ftc.gov/articles/how-secure-your-home-wi-fi-network",
+    "group": "A",
+    "accessed_at": "2026-12-07T09:03:32.636148+00:00",
+    "status": "unavailable",
+    "error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  {
+    "id": "ACSC-ROUTER",
+    "url": "https://www.cyber.gov.au/protect-yourself/securing-your-devices/how-secure-your-device/secure-your-router",
+    "group": "A",
+    "accessed_at": "2026-12-07T09:03:32.637147+00:00",
+    "status": "unavailable",
+    "error": "TimeoutError: The read operation timed out"
+  },
+  {
+    "id": "MS-SCAN-V02",
+    "url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanscan",
+    "group": "C",
+    "accessed_at": "2026-12-07T09:03:32.637147+00:00",
+    "http_status": 200,
+    "resolved_url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanscan",
+    "sha256": "b9f06fdb7f6f11acad784b3392299ccdd998f486bee77cf5aece4e1a8642fbac",
+    "status": "fetched_not_yet_reviewed",
+    "characters": 7619,
+    "review_status": "Relevant sections rechecked against prior snapshot; not a claim to read full specification",
+    "matches_prior_sha256": true
+  },
+  {
+    "id": "WFA-WPA3-V02",
+    "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+    "group": "A",
+    "accessed_at": "2026-12-07T09:03:32.638655+00:00",
+    "http_status": 200,
+    "resolved_url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+    "sha256": "5469de3adf4c32142199149e56774a97ea604e14fb8d92804c5b96132a89e346",
+    "pages": 76,
+    "status": "fetched_not_yet_reviewed",
+    "characters": 233835,
+    "review_status": "Relevant sections rechecked against prior snapshot; not a claim to read full specification",
+    "matches_prior_sha256": true
+  },
+  {
+    "id": "FTC-HOME-V02",
+    "url": "https://consumer.ftc.gov/articles/securing-your-home-network",
+    "group": "A",
+    "accessed_at": "2026-12-07T09:05:04.233268+00:00",
+    "status": "unavailable",
+    "error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  {
+    "id": "OPENWRT-HTTPS-V02",
+    "url": "https://openwrt.org/docs/guide-user/luci/luci.secure",
+    "group": "C",
+    "accessed_at": "2026-12-07T09:05:04.233268+00:00",
+    "http_status": 200,
+    "resolved_url": "https://openwrt.org/docs/guide-user/luci/luci.secure",
+    "sha256": "c8f61e121c9c9964fcb6b14b4d8a5d827634f52d4db82dc2bb9008dfabd59246",
+    "status": "access_blocked",
+    "characters": 1113,
+    "review_status": "Bot challenge only; technical content not read or used"
+  },
+  {
+    "id": "ASUS-ADMIN-V02",
+    "url": "https://www.asus.com/support/faq/1039292/",
+    "group": "C",
+    "accessed_at": "2026-12-07T09:05:04.234264+00:00",
+    "http_status": 200,
+    "resolved_url": "https://www.asus.com/support/faq/1039292/",
+    "sha256": "da4ce05b95f9326a95606fbeacb4abedbdc001406c44714882745e105ac6b323",
+    "status": "fetched_not_yet_reviewed",
+    "characters": 10479,
+    "review_status": "Reviewed General2/3/7 and Advanced1/2; vendor-specific guidance, not universal standard"
+  }
+]

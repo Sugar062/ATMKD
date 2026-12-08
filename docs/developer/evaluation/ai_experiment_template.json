@@ -1,0 +1,18 @@
+{
+  "status": "not_run_real_provider",
+  "purpose": "Human-rated comparison: rules only versus rules plus advisory AI",
+  "synthetic_cases": ["Open", "OWE", "WEP", "WPA1-TKIP", "WPA2-CCMP-optional-PMF", "WPA3-required-PMF", "Transition-policy", "WPS-advertisement-only", "reported-default-admin", "missing-and-conflicting-evidence"],
+  "provider": null,
+  "model": null,
+  "human_raters": [],
+  "rubric_dimensions": ["technical_correctness", "evidence_consistency", "missing_information", "context_and_relationships", "recommendation_priority_and_usefulness"],
+  "measurements": {
+    "invalid_response_count": null,
+    "unsupported_claim_count": null,
+    "response_seconds": null,
+    "provider_usage": null,
+    "actual_cost": null
+  },
+  "results": [],
+  "limitation": "No real API calls or human ratings were collected. Mock tests are contract verification only; no accuracy improvement claim."
+}

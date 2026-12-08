@@ -1,0 +1,10 @@
+{
+  "label": "SYNTHETIC educational fixtures; never live scan results",
+  "scenarios": {
+    "wpa2-pmf-improvement": {"mode":"quick","security":{"protocol":"WPA2-Personal","pairwise_ciphers":["CCMP"],"group_cipher":"CCMP","cipher_suites_complete":true,"pmf_capable":false,"pmf_required":false}},
+    "open-wifi": {"mode":"quick","security":{"protocol":"Open","cipher_summary":"NONE"}},
+    "wpa2-legacy-cipher": {"mode":"quick","security":{"protocol":"WPA2-Personal","pairwise_ciphers":["CCMP"],"group_cipher":"TKIP","cipher_suites_complete":true}},
+    "wpa3-pmf-mismatch": {"mode":"quick","security":{"protocol":"WPA3-Personal","pmf_capable":true,"pmf_required":false}},
+    "advanced-missing-data": {"mode":"advanced","security":{"protocol":"WPA2-Personal","cipher_summary":"CCMP"}}
+  }
+}

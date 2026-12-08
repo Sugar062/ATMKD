@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Secure Wave normalized snapshot wire schema 0.2-draft (approved design; wire identifier retained for compatibility)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "created_at",
+    "synthetic",
+    "target",
+    "scope",
+    "evidence",
+    "field_resolutions",
+    "assessment_mode"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.2-draft"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "kind",
+        "ssid_display",
+        "bssid",
+        "interface_id"
+      ],
+      "properties": {
+        "target_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "kind": {
+          "enum": [
+            "observed_ap",
+            "manual"
+          ]
+        },
+        "ssid_display": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256
+        },
+        "ssid_bytes_hex": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[A-Fa-f0-9]{2}){0,32}$"
+        },
+        "bssid": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$"
+        },
+        "interface_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "observed_ap"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "bssid": {
+                "type": "string"
+              },
+              "interface_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "configuration",
+        "administration",
+        "local_devices",
+        "intrusion_detection"
+      ],
+      "properties": {
+        "configuration": {
+          "type": "boolean"
+        },
+        "administration": {
+          "type": "boolean"
+        },
+        "local_devices": {
+          "type": "boolean"
+        },
+        "intrusion_detection": {
+          "const": false
+        },
+        "usage_context": {
+          "enum": [
+            "unknown",
+            "home",
+            "public",
+            "small_office"
+          ]
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "field_resolutions": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field_name",
+          "state",
+          "candidate_evidence_ids",
+          "chosen_evidence_ids",
+          "reason"
+        ],
+        "properties": {
+          "field_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "state": {
+            "enum": [
+              "known",
+              "unknown",
+              "not_observed",
+              "not_applicable",
+              "conflicting",
+              "not_assessed"
+            ]
+          },
+          "candidate_evidence_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 1000,
+            "items": {
+              "type": "string"
+            }
+          },
+          "chosen_evidence_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 1000,
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      }
+    },
+    "assessment_mode": {
+      "enum": [
+        "quick",
+        "advanced"
+      ]
+    }
+  },
+  "$defs": {
+    "value": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "maxLength": 4096
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "target_id",
+        "field_name",
+        "raw_value",
+        "normalized_value",
+        "source_type",
+        "source_tool",
+        "observed_at",
+        "verification_status",
+        "availability_status",
+        "notes",
+        "information_basis"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "pattern": "^ev-[A-Za-z0-9_-]+$",
+          "maxLength": 100
+        },
+        "target_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "field_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "raw_value": {
+          "$ref": "#/$defs/value"
+        },
+        "normalized_value": {
+          "$ref": "#/$defs/value"
+        },
+        "source_type": {
+          "enum": [
+            "automatically_observed",
+            "manually_provided",
+            "imported"
+          ]
+        },
+        "source_tool": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "verification_status": {
+          "enum": [
+            "unverified",
+            "verified",
+            "rejected"
+          ]
+        },
+        "availability_status": {
+          "enum": [
+            "known",
+            "unknown",
+            "not_observed",
+            "not_applicable"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "information_basis": {
+          "enum": [
+            "observed",
+            "reported"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability_status": {
+                "const": "known"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "normalized_value": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "normalized_value": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verification_status": {
+                "const": "verified"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "notes": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "assessment_mode": {
+            "const": "quick"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "properties": {
+              "administration": {
+                "const": false
+              },
+              "configuration": {
+                "const": true
+              },
+              "local_devices": {
+                "const": false
+              }
+            }
+          },
+          "evidence": {
+            "items": {
+              "properties": {
+                "source_type": {
+                  "const": "automatically_observed"
+                },
+                "information_basis": {
+                  "const": "observed"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

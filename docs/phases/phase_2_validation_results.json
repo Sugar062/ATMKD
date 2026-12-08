@@ -1,0 +1,105 @@
+{
+  "verified_at": "2026-12-07T08:06:08.240897+00:00",
+  "scope": "draft schema/documents only; no policy approved or engine run",
+  "passed": 11,
+  "failed": 0,
+  "checks": [
+    {
+      "check": "labelled synthetic example",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "check": "known evidence cannot be null",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "not observed cannot silently become false",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "explicit known false is valid",
+      "expected_valid": true,
+      "actual_valid": true,
+      "passed": true
+    },
+    {
+      "check": "observed AP requires BSSID",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "intrusion detection cannot enter declared scope",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "unrecognized top-level property rejected",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "invalid timestamp rejected",
+      "expected_valid": false,
+      "actual_valid": false,
+      "passed": true
+    },
+    {
+      "check": "new documentation local links",
+      "links_checked": 29,
+      "broken": [],
+      "passed": true
+    },
+    {
+      "check": "draft registry IDs",
+      "rule_ids": [
+        "WIFI-OPEN-001",
+        "WIFI-OWE-001",
+        "WIFI-PROT-001",
+        "WIFI-PROT-002",
+        "WIFI-ENC-001",
+        "WIFI-ENC-002",
+        "WIFI-MODE-001",
+        "WIFI-PMF-001",
+        "WIFI-PMF-002",
+        "WIFI-WPS-001",
+        "WIFI-WPS-002",
+        "WIFI-PASS-001",
+        "WIFI-ADMIN-001",
+        "WIFI-ADMIN-002",
+        "WIFI-ISO-001",
+        "WIFI-ISO-002",
+        "WIFI-REMOTE-001",
+        "WIFI-ENT-001"
+      ],
+      "criterion_ids": [
+        "C-OPEN",
+        "C-PROT",
+        "C-AUTH",
+        "C-ENC",
+        "C-PMF",
+        "C-WPS",
+        "C-PASS",
+        "C-ADMIN",
+        "C-FW",
+        "C-ISO",
+        "C-REMOTE",
+        "C-ENT"
+      ],
+      "passed": true
+    },
+    {
+      "check": "reference IDs unique",
+      "entries": 45,
+      "passed": true
+    }
+  ]
+}

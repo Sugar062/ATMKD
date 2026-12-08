@@ -1,0 +1,269 @@
+{
+  "zip_integrity": "passed",
+  "zip_members": {
+    "Chapter-4-ModernNetworkThreats.pdf": "5b6f038c9f6b34c7a75409045a4720baa44d95a30517cb34c8b81e9bfbfdb415",
+    "Chapter-5-Crypto.pdf": "1606a8697669b8f9b0e5a768a0c7973f2600801accacce114944f9e8f1705f2a",
+    "Chapter-6-Attacks.pdf": "40b9feaec88959458cdc53d82da520556dad2e021985ba33aab514b99d4db3a7",
+    "Chapter-7-Components-WS.pdf": "f9217d337db4f7e3f44797f957a01f14af6041ac92a4b03805a8c3790911a567",
+    "Wireless Network Security Second Edition by Wolfgang Osterhage (z-lib.org).pdf": "19aa33d6c1dfdaf1fc7142798d15fc89824fde57c3660899ff401dec71cf84f6",
+    "Chapter-8-WLAN-Security.pdf": "a4567eba3b14ed5a55d6fe322c779cbbc93ef4351b60bd11c6c70edf71279074",
+    "Chapter-1-Introductions.pdf": "85e97a355e8005d3c68165fbfe0a8795ae0f6ab27a34a1554dd55251dbd277dc",
+    "Chapter-2-802-11-Standard.pdf": "bed9f7ae925fc535d283599b7d01302349ca40197ae81f47faf6d8415f5f3cc8",
+    "Chapter-3-WLAN.pdf": "fac5f7fe16e1329180a6cdb006dc96c72680a6d707f79679e0ce80a78d80b591"
+  },
+  "files": [
+    {
+      "id": "LOCAL-01",
+      "filename": "Chapter-1-Introductions.pdf",
+      "size_bytes": 4323473,
+      "sha256": "85e97a355e8005d3c68165fbfe0a8795ae0f6ab27a34a1554dd55251dbd277dc",
+      "pages": 38,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "PowerPoint Presentation",
+        "/Author": "DOAN",
+        "/CreationDate": "D:20210220085107+07'00'",
+        "/ModDate": "D:20210220085107+07'00'",
+        "/Producer": "Microsoft® PowerPoint® 2016",
+        "/Creator": "Microsoft® PowerPoint® 2016"
+      },
+      "zip_match": true,
+      "text_characters": 31382,
+      "low_text_pages": [
+        12
+      ],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-02",
+      "filename": "Chapter-2-802-11-Standard.pdf",
+      "size_bytes": 4955598,
+      "sha256": "bed9f7ae925fc535d283599b7d01302349ca40197ae81f47faf6d8415f5f3cc8",
+      "pages": 56,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "PowerPoint Presentation",
+        "/Author": "DOAN",
+        "/CreationDate": "D:20210220085213+07'00'",
+        "/ModDate": "D:20210220085213+07'00'",
+        "/Producer": "Microsoft® PowerPoint® 2016",
+        "/Creator": "Microsoft® PowerPoint® 2016"
+      },
+      "zip_match": true,
+      "text_characters": 48458,
+      "low_text_pages": [],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-03",
+      "filename": "Chapter-3-WLAN.pdf",
+      "size_bytes": 4371730,
+      "sha256": "fac5f7fe16e1329180a6cdb006dc96c72680a6d707f79679e0ce80a78d80b591",
+      "pages": 48,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "ITE PC v4.0 Chapter 1",
+        "/Author": "Karen Alderson",
+        "/CreationDate": "D:20210220085326+07'00'",
+        "/ModDate": "D:20210220085326+07'00'",
+        "/Producer": "Microsoft® PowerPoint® 2016",
+        "/Creator": "Microsoft® PowerPoint® 2016"
+      },
+      "zip_match": true,
+      "text_characters": 30274,
+      "low_text_pages": [],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-04",
+      "filename": "Chapter-4-ModernNetworkThreats.pdf",
+      "size_bytes": 3839217,
+      "sha256": "5b6f038c9f6b34c7a75409045a4720baa44d95a30517cb34c8b81e9bfbfdb415",
+      "pages": 23,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "PowerPoint Presentation",
+        "/Author": "DOAN",
+        "/CreationDate": "D:20210220085422+07'00'",
+        "/ModDate": "D:20210220085422+07'00'",
+        "/Producer": "Microsoft® PowerPoint® 2016",
+        "/Creator": "Microsoft® PowerPoint® 2016"
+      },
+      "zip_match": true,
+      "text_characters": 11171,
+      "low_text_pages": [
+        8,
+        23
+      ],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-05",
+      "filename": "Chapter-5-Crypto.pdf",
+      "size_bytes": 2195702,
+      "sha256": "1606a8697669b8f9b0e5a768a0c7973f2600801accacce114944f9e8f1705f2a",
+      "pages": 35,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "PowerPoint Presentation",
+        "/Author": "DOAN",
+        "/CreationDate": "D:20210220085513+07'00'",
+        "/ModDate": "D:20210220085513+07'00'",
+        "/Producer": "Microsoft® PowerPoint® 2016",
+        "/Creator": "Microsoft® PowerPoint® 2016"
+      },
+      "zip_match": true,
+      "text_characters": 22828,
+      "low_text_pages": [],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-06",
+      "filename": "Chapter-6-Attacks.pdf",
+      "size_bytes": 3565811,
+      "sha256": "40b9feaec88959458cdc53d82da520556dad2e021985ba33aab514b99d4db3a7",
+      "pages": 43,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "PowerPoint Presentation",
+        "/Author": "DOAN",
+        "/CreationDate": "D:20210220085622+07'00'",
+        "/ModDate": "D:20210220085622+07'00'",
+        "/Producer": "Microsoft® PowerPoint® 2016",
+        "/Creator": "Microsoft® PowerPoint® 2016"
+      },
+      "zip_match": true,
+      "text_characters": 22694,
+      "low_text_pages": [],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-07",
+      "filename": "Chapter-7-Components-WS.pdf",
+      "size_bytes": 3435633,
+      "sha256": "f9217d337db4f7e3f44797f957a01f14af6041ac92a4b03805a8c3790911a567",
+      "pages": 33,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "PowerPoint Presentation",
+        "/Author": "DOAN",
+        "/CreationDate": "D:20210220085712+07'00'",
+        "/ModDate": "D:20210220085712+07'00'",
+        "/Producer": "Microsoft® PowerPoint® 2016",
+        "/Creator": "Microsoft® PowerPoint® 2016"
+      },
+      "zip_match": true,
+      "text_characters": 13433,
+      "low_text_pages": [
+        11
+      ],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-08",
+      "filename": "Chapter-8-WLAN-Security.pdf",
+      "size_bytes": 4482681,
+      "sha256": "a4567eba3b14ed5a55d6fe322c779cbbc93ef4351b60bd11c6c70edf71279074",
+      "pages": 59,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "PowerPoint Presentation",
+        "/Author": "DOAN",
+        "/CreationDate": "D:20210220085915+07'00'",
+        "/ModDate": "D:20210220085915+07'00'",
+        "/Producer": "Microsoft® PowerPoint® 2016",
+        "/Creator": "Microsoft® PowerPoint® 2016"
+      },
+      "zip_match": true,
+      "text_characters": 47571,
+      "low_text_pages": [],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-09",
+      "filename": "Wireless Network Security Second Edition by Wolfgang Osterhage (z-lib.org).pdf",
+      "size_bytes": 5996127,
+      "sha256": "19aa33d6c1dfdaf1fc7142798d15fc89824fde57c3660899ff401dec71cf84f6",
+      "pages": 203,
+      "encrypted": false,
+      "metadata": {
+        "/Title": "Wireless Network Security",
+        "/Author": "Wolfgang Osterhage",
+        "/Subject": "Second Edition",
+        "/Producer": "PDFBox",
+        "/CreationDate": "D:20180504105847+00'00'",
+        "/ModDate": "D:20180504105847+00'00'"
+      },
+      "zip_match": true,
+      "text_characters": 335328,
+      "low_text_pages": [
+        1,
+        5,
+        13,
+        199,
+        203
+      ],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-10",
+      "filename": "734702401-A-Comprehensive-survey-of-WiFi-Analyzer-Tools.pdf",
+      "size_bytes": 219787,
+      "sha256": "6500063f19e270e09fe22cacdd7951536c1571024589b2b1373b96de01ebf7c8",
+      "pages": 9,
+      "encrypted": false,
+      "metadata": {
+        "/Author": "M R Jivthesh; M.R Gaushik; P Adarsh; Gd Heshan Niranga; N Sethuraman Rao",
+        "/CreationDate": "D:20221103191030+05'30'",
+        "/Creator": "TeX",
+        "/IEEE Article ID": "9972040",
+        "/IEEE Issue ID": "9971808",
+        "/IEEE Publication ID": "9971791",
+        "/Keywords": "Wi-Fi; Wi-Fi analyzer; network; channel; signal intensity",
+        "/Meeting Ending Date": "9 Oct. 2022",
+        "/Meeting Starting Date": "7 Oct. 2022",
+        "/ModDate": "D:20221219013935-05'00'",
+        "/PTEX.Fullbanner": "This is pdfTeX, Version 3.141592653-2.6-1.40.24 (TeX Live 2022) kpathsea version 6.3.4",
+        "/Producer": "Acrobat Distiller 19.0 (Windows); modified using iText® 7.1.16 ©2000-2021 iText Group NV (AGPL-version)",
+        "/Subject": "2022 IEEE 3rd Global Conference for Advancement in Technology (GCAT);2022; ; ;10.1109/GCAT55367.2022.9972040",
+        "/Title": "A Comprehensive survey of WiFi Analyzer Tools",
+        "/Trapped": "False",
+        "/rgid": "PB:366093913_AS:11431281108263784@1671432022219"
+      },
+      "zip_match": null,
+      "text_characters": 41867,
+      "low_text_pages": [],
+      "status": "accessible_not_yet_reviewed"
+    },
+    {
+      "id": "LOCAL-11",
+      "filename": "959281341-cns-lab.pdf",
+      "size_bytes": 666731,
+      "sha256": "9a69eb543ec5f9780fee0c3a81858a5f1eecb0ccf35d4800a73aabe580974a4c",
+      "pages": 44,
+      "encrypted": false,
+      "metadata": {
+        "/Author": "Dhanush",
+        "/Creator": "Writer",
+        "/Producer": "LibreOffice 7.5",
+        "/CreationDate": "D:20251201181530Z'"
+      },
+      "zip_match": null,
+      "text_characters": 57374,
+      "low_text_pages": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "status": "accessible_not_yet_reviewed"
+    }
+  ]
+}

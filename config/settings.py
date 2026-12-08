@@ -53,8 +53,8 @@ class Settings:
     """Immutable application settings."""
 
     app_name: str = "Secure Wave Analyzer"
-    app_subtitle: str = "Wireless Security Monitoring & Analysis System"
-    app_version: str = "1.0.0"
+    app_subtitle: str = "AI Edition - Wi-Fi Configuration Assessment"
+    app_version: str = "2.1.0"
 
     # Paths
     base_dir: Path = BASE_DIR

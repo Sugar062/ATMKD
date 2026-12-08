@@ -1,0 +1,25 @@
+{
+  "python": "3.12.13 (main, Jun 23 2026, 15:23:43) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "test_exit_code": 0,
+  "gui_smoke": "passed: constructed all six pages with hidden root; no user interaction tested",
+  "pages": [
+    "Dashboard",
+    "WiFi Networks",
+    "Security Analyzer",
+    "Scan History",
+    "Reports",
+    "Settings"
+  ],
+  "optional_dependency_warnings": [],
+  "database": "isolated .local/audit/smoke.db",
+  "network_scan_executed": false,
+  "dependencies": {
+    "scapy": "2.8.0",
+    "matplotlib": "3.11.2",
+    "reportlab": "5.1.3",
+    "pytest": "9.2.0",
+    "pypdf": "7.3.0",
+    "pypdfium2": "5.15.2"
+  }
+}

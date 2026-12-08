@@ -5,3 +5,4 @@ scapy>=2.5.0        # ARP-based local device discovery (falls back to `arp -a` i
 matplotlib>=3.8.0    # Scan history charts (Security Score Trend, Risk Distribution, etc.)
 reportlab>=4.0.0     # PDF report generation
 pytest>=8.0.0        # Test suite
+jsonschema>=4.23.0,<5 # Normalized evidence and AI response validation

@@ -1,0 +1,716 @@
+{
+  "scope": "Workspace changes versus upstream HEAD; includes retained Phase0-2 work and current implementation",
+  "upstream_head": "90c408a056358ee0616a8b997b2cd913f4813db8",
+  "deleted_files": [],
+  "files": [
+    {
+      "path": ".env.example",
+      "git_status": " M",
+      "sha256": "2ed84fc29a9c599a756530f1421b2bc576aab1c7e4215a5be448ec66b971efaa",
+      "bytes": 601
+    },
+    {
+      "path": ".gitignore",
+      "git_status": " M",
+      "sha256": "e30d6c02e8760b75bfaa1af5d19b9fac92b35380678e019fa92566e032f1d035",
+      "bytes": 300
+    },
+    {
+      "path": "README.md",
+      "git_status": " M",
+      "sha256": "b6c68bd169165814fde8aa6c94402b79cc8a7e45659e62366ec7eb42536fd21b",
+      "bytes": 3239
+    },
+    {
+      "path": "app.py",
+      "git_status": " M",
+      "sha256": "d6251b1545d8a7273c8c7e111c68196971a5c669c1f752fb976b609480159daf",
+      "bytes": 2507
+    },
+    {
+      "path": "config/settings.py",
+      "git_status": " M",
+      "sha256": "405659a768cfecea06b7b450bb986abf39469dc4a4f2fa5dd9c7f7816eecd252",
+      "bytes": 3931
+    },
+    {
+      "path": "gui/main_window.py",
+      "git_status": " M",
+      "sha256": "d4cbdb5b7cbf722d5a0242f0e3451b50ffdac9a401c18cc01dc428e7c50666c4",
+      "bytes": 4845
+    },
+    {
+      "path": "requirements.txt",
+      "git_status": " M",
+      "sha256": "0c1edfd47a76ffc42c017eecc1a57b89cbe3a085686c5921f34f4f0c2d0e2451",
+      "bytes": 453
+    },
+    {
+      "path": "ai/__init__.py",
+      "git_status": "??",
+      "sha256": "63e4c84a2a8c22a38a97679bac608d4ffa475278876234f961e390f29698c6af",
+      "bytes": 82
+    },
+    {
+      "path": "ai/credentials.py",
+      "git_status": "??",
+      "sha256": "bb597382ef40b2bd5ae6af8ebb91aea00653cd83c3bd650edd523ea433ccc6f3",
+      "bytes": 2938
+    },
+    {
+      "path": "ai/prompt.py",
+      "git_status": "??",
+      "sha256": "ac3ac4fa11af36a7a5993c6977b12ee9da8d19e328d2c98b303dbb3e96d640df",
+      "bytes": 6501
+    },
+    {
+      "path": "ai/provider.py",
+      "git_status": "??",
+      "sha256": "c4797d7b3f65c5099c6caea5eb6a807d0d013d3f9aca5a8de00971355228a28d",
+      "bytes": 7590
+    },
+    {
+      "path": "application/__init__.py",
+      "git_status": "??",
+      "sha256": "753294bc73f278957936c9615bfb9dc63c8f8492071282a947e305fa103f469b",
+      "bytes": 56
+    },
+    {
+      "path": "application/service.py",
+      "git_status": "??",
+      "sha256": "bedbeea0aba05f89b2b9671ded65bbdb40ee20a25a21893906a3b9d494f8424c",
+      "bytes": 1923
+    },
+    {
+      "path": "collectors/__init__.py",
+      "git_status": "??",
+      "sha256": "9480122dec5937f80a9ea999f68fa4fb101669ad4b2123ce1d8c781a5b3c4f1a",
+      "bytes": 81
+    },
+    {
+      "path": "collectors/information_elements.py",
+      "git_status": "??",
+      "sha256": "c80b5861a3798fe4e4b0dbe2c5964635f92e6bd5ee9b847484ddafecdd9c948f",
+      "bytes": 5405
+    },
+    {
+      "path": "collectors/local_devices.py",
+      "git_status": "??",
+      "sha256": "fe4927ab9a6f38bac6763e7ac06f62466c7a12b67877228575abcd8221447d70",
+      "bytes": 5236
+    },
+    {
+      "path": "collectors/native_wifi.py",
+      "git_status": "??",
+      "sha256": "a93127f96f0334b2b45d61ab0df8cd1457198a7b04968f76f588def961f1202d",
+      "bytes": 10745
+    },
+    {
+      "path": "collectors/netsh_scanner.py",
+      "git_status": "??",
+      "sha256": "0c20107324cdaf45d03ed4f8dfc0f5423f7d24765ebd0caf406166bc63e5c73a",
+      "bytes": 3730
+    },
+    {
+      "path": "collectors/scanner.py",
+      "git_status": "??",
+      "sha256": "e3d55241e263d8e24ed48c7821843ff3366c44c1c38cdeefcb1a6d9f79ae3b33",
+      "bytes": 1162
+    },
+    {
+      "path": "collectors/tshark_extractor.py",
+      "git_status": "??",
+      "sha256": "8779116aec5832ec8c6e6947955528090879e25230ec60cead5a863adeee88ae",
+      "bytes": 4701
+    },
+    {
+      "path": "core/edition_reports.py",
+      "git_status": "??",
+      "sha256": "3966f9087c370c76eb17cd4305a6e79970ae3a22ef251cec8381ee38d102bd5d",
+      "bytes": 8074
+    },
+    {
+      "path": "database/edition_repository.py",
+      "git_status": "??",
+      "sha256": "fbed162bc64d4f62bf12bde506dc5cc6be302714b59a54454ff02c6192202222",
+      "bytes": 8742
+    },
+    {
+      "path": "docs/00_project_overview.md",
+      "git_status": "??",
+      "sha256": "f2aec3e22dada06790c3e567a71f7eabe5a7184a4eed27848bf5174e69d4ec30",
+      "bytes": 2615
+    },
+    {
+      "path": "docs/01_repository_analysis.md",
+      "git_status": "??",
+      "sha256": "b9dfdaa0c8e2f0f201e92bfd6b81b96b519d99deb2f1ef695f6ea9b45c491445",
+      "bytes": 8743
+    },
+    {
+      "path": "docs/02_project_contributions.md",
+      "git_status": "??",
+      "sha256": "be2e0c64f13a28219502496a8c85bc31c9d1e433701d251a7c7a1c84d7d32379",
+      "bytes": 3824
+    },
+    {
+      "path": "docs/03_data_collection_capabilities.md",
+      "git_status": "??",
+      "sha256": "fe330559dc5152a7714998c516f7ac06fc6d2b38dcc2502601478ca8ee683500",
+      "bytes": 11652
+    },
+    {
+      "path": "docs/04_security_criteria.md",
+      "git_status": "??",
+      "sha256": "7f78ff8bd8da7dbefc9d7752ed8aff02ac806f22f02fe6bbed94a9220b5952cb",
+      "bytes": 10493
+    },
+    {
+      "path": "docs/05_security_rules_catalog.md",
+      "git_status": "??",
+      "sha256": "43956a8791487996c161ef8f8c1e2318f4f3b12e505fdd65f5e05a4d55532ae3",
+      "bytes": 15219
+    },
+    {
+      "path": "docs/06_risk_classification_research.md",
+      "git_status": "??",
+      "sha256": "d7c855c24ca5a650f8f1d9082298a85e6b73b379c89421f706eaa86c8a489e00",
+      "bytes": 9206
+    },
+    {
+      "path": "docs/07_database_design.md",
+      "git_status": "??",
+      "sha256": "4e13fe5a6f1b76872e4b5cd7bd81dcc60543c621471617df2a3f8ffcc7378cea",
+      "bytes": 2615
+    },
+    {
+      "path": "docs/08_testing_strategy.md",
+      "git_status": "??",
+      "sha256": "0c8ed45b1a9de323e1d23b0a5fa60581a95efab42aa7a8bac582ad18acc12545",
+      "bytes": 4580
+    },
+    {
+      "path": "docs/09_manual_test_cases.md",
+      "git_status": "??",
+      "sha256": "ba70564241cf91e6a32d8b405469934deeec0061574e4f787e36515301b85992",
+      "bytes": 5208
+    },
+    {
+      "path": "docs/10_ai_evaluation.md",
+      "git_status": "??",
+      "sha256": "2e53974c23240500d9a23529111174df1b9c21fb1185da9c50e8aa2d60d7e141",
+      "bytes": 4437
+    },
+    {
+      "path": "docs/11_architecture.md",
+      "git_status": "??",
+      "sha256": "3eecd9a63f4f68522155606aff4eef4f4977361f854b890c52cfdbe78147f9c2",
+      "bytes": 2279
+    },
+    {
+      "path": "docs/12_data_collection.md",
+      "git_status": "??",
+      "sha256": "35aca3f8a841e72cde30d7ee7771e9f08ea330eba343391a82355260498b9168",
+      "bytes": 2200
+    },
+    {
+      "path": "docs/13_ai_integration.md",
+      "git_status": "??",
+      "sha256": "dbe2e19dc6228a486a4b6974ca0151ee624de45e41fe64dff430b292581d411a",
+      "bytes": 1984
+    },
+    {
+      "path": "docs/14_assessment_workflow.md",
+      "git_status": "??",
+      "sha256": "9bd0295889dbf4dc428c3a1adf1b4e937fc0c2682659b0193711af848812dcd7",
+      "bytes": 1759
+    },
+    {
+      "path": "docs/15_user_guide.md",
+      "git_status": "??",
+      "sha256": "d5976190ff0a8a2646ddb53448e2ba458b619487a37779559fcd0e15c2c29119",
+      "bytes": 3261
+    },
+    {
+      "path": "docs/16_developer_guide.md",
+      "git_status": "??",
+      "sha256": "d8947790449f7f849def22ae14d3be47d80eb9b5858cc240dfa458eecaba30a7",
+      "bytes": 2398
+    },
+    {
+      "path": "docs/17_known_limitations.md",
+      "git_status": "??",
+      "sha256": "371d209eba5867c9940e7fc3ddc9404994244c8765b85ac7c2475081dc2b7d5c",
+      "bytes": 2647
+    },
+    {
+      "path": "docs/18_source_code_map.md",
+      "git_status": "??",
+      "sha256": "a67dac4788bf0eb52220eb64719fc68da4a7c0a5b5104ad31660fb16def66c48",
+      "bytes": 2511
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "git_status": "??",
+      "sha256": "6968ce9af73ce9bbf4356a2a36819ee9874a71c7157b1dd975c936e9c68e568f",
+      "bytes": 4459
+    },
+    {
+      "path": "docs/PROJECT_STATUS.md",
+      "git_status": "??",
+      "sha256": "cd79c4e15976c73470b2ef0ddd3786d3eab99b527348654257b302e4a7680096",
+      "bytes": 2374
+    },
+    {
+      "path": "docs/design/data_schema.md",
+      "git_status": "??",
+      "sha256": "60e24051a2d7904dc929482bdf3e3e3b938232434714a48e91df7394d9f0a71c",
+      "bytes": 3948
+    },
+    {
+      "path": "docs/design/normalized_snapshot.schema.json",
+      "git_status": "??",
+      "sha256": "3e9a6ce263cc64576a9eea405575c9823a628cd69254b0f988b6a96014bc98b6",
+      "bytes": 8459
+    },
+    {
+      "path": "docs/design/snapshot.example.json",
+      "git_status": "??",
+      "sha256": "3fd04afd29d073498aab15a2bd08d8d39e0010182fd585d5aafa1061ed7ecfb6",
+      "bytes": 2191
+    },
+    {
+      "path": "docs/evaluation/ai_experiment_template.json",
+      "git_status": "??",
+      "sha256": "9bec6956b02b75537cd3c2dd58baf0eb3e545cbf55415319dfcac229046f6b50",
+      "bytes": 903
+    },
+    {
+      "path": "docs/evaluation/rules_validation_matrix.md",
+      "git_status": "??",
+      "sha256": "93de0846120628fe71dda9641c520bd3f715c5ef86ed306218a057f618568e45",
+      "bytes": 3203
+    },
+    {
+      "path": "docs/phases/implementation_design_validation_results.json",
+      "git_status": "??",
+      "sha256": "20fe465e04cfdb2f22dfcf2b4273043905075360028bd13492a65719c735fad5",
+      "bytes": 4332
+    },
+    {
+      "path": "docs/phases/implementation_test_results.json",
+      "git_status": "??",
+      "sha256": "efe35bfd2ee5e6a2114726b52b63f9b486364519956822fbcb2252f7719ff699",
+      "bytes": 8013
+    },
+    {
+      "path": "docs/phases/phase_0_hardware_probe.json",
+      "git_status": "??",
+      "sha256": "b89289b37fc7d3e4489b000d67ea937551cdb359dcd9e24701f69c9cf56e2104",
+      "bytes": 242
+    },
+    {
+      "path": "docs/phases/phase_0_repository_audit.md",
+      "git_status": "??",
+      "sha256": "9a7a0380e0d8dd5f81db22247b26d1a87c3e69068b132377f56896c4ac4e01af",
+      "bytes": 4215
+    },
+    {
+      "path": "docs/phases/phase_0_test_results.json",
+      "git_status": "??",
+      "sha256": "33d2eecafdf55e7d6aaf0bde93e4eaefc3decb11d838fa74af93e105521f3e1b",
+      "bytes": 693
+    },
+    {
+      "path": "docs/phases/phase_1_literature_review.md",
+      "git_status": "??",
+      "sha256": "65f6bd2513ac54dc209910405c19b2eeb9a77b56dec31a369c195d659aa7e8da",
+      "bytes": 3372
+    },
+    {
+      "path": "docs/phases/phase_2_architecture_assessment_design.md",
+      "git_status": "??",
+      "sha256": "1776f0eef54fd453a38508441797c5e1728819070f3b146660eb499ecd74455d",
+      "bytes": 3869
+    },
+    {
+      "path": "docs/phases/phase_2_v02_changed_files.json",
+      "git_status": "??",
+      "sha256": "09360f3546329ff9599b01118db3096b482bba4f8a1821224e886a19ef1f39e2",
+      "bytes": 5148
+    },
+    {
+      "path": "docs/phases/phase_2_v02_revision.md",
+      "git_status": "??",
+      "sha256": "54b26a3ebabc2ed23be608340b1f1ff8cf99a3c222f3a277aae2cf0b8f62ca96",
+      "bytes": 6176
+    },
+    {
+      "path": "docs/phases/phase_2_v02_validation_results.json",
+      "git_status": "??",
+      "sha256": "0b82c2372eb39c78af852b18538cd0772890367b2ab84dc335aa1329b01d1b7d",
+      "bytes": 4320
+    },
+    {
+      "path": "docs/phases/phase_2_validation_results.json",
+      "git_status": "??",
+      "sha256": "f1d2c81a0ee01b86a4042da3e1e328fe8a8b2accdaefd1cf6387f4d095d8fde8",
+      "bytes": 2459
+    },
+    {
+      "path": "docs/phases/phase_3_data_collection.md",
+      "git_status": "??",
+      "sha256": "c0e70a89295428a281eabb1fbbbfd1a0d6399832a567e63e8387011d72072077",
+      "bytes": 2095
+    },
+    {
+      "path": "docs/phases/phase_4_import_normalization.md",
+      "git_status": "??",
+      "sha256": "ccef17070f0703efcafea8ea542fd9a44020e3e7551fa5bc9b36d74a2e0ea86e",
+      "bytes": 1798
+    },
+    {
+      "path": "docs/phases/phase_5_security_rules.md",
+      "git_status": "??",
+      "sha256": "13117db73593ac1ff19296efa6ae9abefdfd0db1d3d6ef43496795cf263a88bb",
+      "bytes": 1819
+    },
+    {
+      "path": "docs/phases/phase_6_ai_api.md",
+      "git_status": "??",
+      "sha256": "c25972ec1e141129ddf635336b430e9a4201999936dad98b3a68687da8026bf7",
+      "bytes": 1794
+    },
+    {
+      "path": "docs/phases/phase_7_assessment_database.md",
+      "git_status": "??",
+      "sha256": "383c3042a3c7ca0c349c5e22599fdb24c201fdd1195851427acc64fa1899ceb3",
+      "bytes": 1642
+    },
+    {
+      "path": "docs/phases/phase_8_gui_integration.md",
+      "git_status": "??",
+      "sha256": "b407b0d9fc7467036c7f6becfa27db92abe41548cde92c3161bf2c5942533ac5",
+      "bytes": 1742
+    },
+    {
+      "path": "docs/phases/phase_9_evaluation_reports_documentation.md",
+      "git_status": "??",
+      "sha256": "5737b3b0d8f65167146f25144623ef94125fe8d7b933823b66f3e295cc0dd4bd",
+      "bytes": 2198
+    },
+    {
+      "path": "docs/references.md",
+      "git_status": "??",
+      "sha256": "a1c6b24a152c581f22b7a9a129fa7dd80850897ed317e266355f57649673a3cf",
+      "bytes": 28674
+    },
+    {
+      "path": "docs/research/00_reference_inventory.md",
+      "git_status": "??",
+      "sha256": "8b72d12d0bbb3a5b0f27ae5996fe0c09d6bcec8cac35c58fd8584f5a3b8555d1",
+      "bytes": 2976
+    },
+    {
+      "path": "docs/research/01_course_material_review.md",
+      "git_status": "??",
+      "sha256": "9dfc35b3f3d5415c9cb200d053fb0e1692f8abe76368c8eff81b0d69266f92f9",
+      "bytes": 6277
+    },
+    {
+      "path": "docs/research/02_wifi_analyzer_survey_review.md",
+      "git_status": "??",
+      "sha256": "3b3db885593893fac609a0772616f61ff7aadb80cfc36c266ab41218d36d1a2c",
+      "bytes": 5945
+    },
+    {
+      "path": "docs/research/03_cns_lab_project_review.md",
+      "git_status": "??",
+      "sha256": "e4352a95eff9be7d9dda0f5f982619f208ad3597f5bd122ce2a696206f501c55",
+      "bytes": 3944
+    },
+    {
+      "path": "docs/research/04_external_literature_review.md",
+      "git_status": "??",
+      "sha256": "8788db83e2037ddeb4194cf2fd56bf7daed990cb3733085a76e97081a9473e23",
+      "bytes": 7147
+    },
+    {
+      "path": "docs/research/05_existing_tools_comparison.md",
+      "git_status": "??",
+      "sha256": "45238eeab1a9f7a312f1245adc1d315bcda57ea1c298c77e150db2bcc474ff22",
+      "bytes": 4589
+    },
+    {
+      "path": "docs/research/06_research_traceability_matrix.md",
+      "git_status": "??",
+      "sha256": "88a3d6d4ddd7a419bf980cea8a392bc0658945a926de8eb0cf12eb601663b052",
+      "bytes": 8076
+    },
+    {
+      "path": "docs/research/07_research_gaps.md",
+      "git_status": "??",
+      "sha256": "15c12f496e3318151018ed626161226a26299ecbfe3e3fce2738da685f8cd012",
+      "bytes": 3087
+    },
+    {
+      "path": "docs/research/external_access_receipts.json",
+      "git_status": "??",
+      "sha256": "fc847fa19131a6cbef4060608e0058a6dcd4cd563d3ceeab267873210769b2d8",
+      "bytes": 14609
+    },
+    {
+      "path": "docs/research/external_access_receipts_v02.json",
+      "git_status": "??",
+      "sha256": "51809f36c07a552ab7db181c033123cde2451a03c78cf5a63a377027e99fe394",
+      "bytes": 3181
+    },
+    {
+      "path": "docs/research/external_sources.json",
+      "git_status": "??",
+      "sha256": "1bfe05b51eef59e2345fab15dc822318742957fc7cba38dcb16da949d9bd81d2",
+      "bytes": 2587
+    },
+    {
+      "path": "docs/research/external_sources_followup.json",
+      "git_status": "??",
+      "sha256": "bf11763e8793228b7cf97d10792adf18c77217894e1eabcd1783877dffb8864b",
+      "bytes": 857
+    },
+    {
+      "path": "docs/research/external_sources_v02.json",
+      "git_status": "??",
+      "sha256": "ed7a05764e983d937c9237d11c288c40893f79ed75e495bf9ca00b7e36347853",
+      "bytes": 981
+    },
+    {
+      "path": "docs/research/implementation_source_review.json",
+      "git_status": "??",
+      "sha256": "b599be12fa0b2e01a0176237c8bc217f2dc9dab57fc6a0719948f402b525d0c2",
+      "bytes": 2467
+    },
+    {
+      "path": "docs/research/implementation_sources.json",
+      "git_status": "??",
+      "sha256": "5bb83e421480e270400ed4d2290da1a54e2f32797d84d55224e2661e02ff5730",
+      "bytes": 531
+    },
+    {
+      "path": "docs/research/reference_catalog.json",
+      "git_status": "??",
+      "sha256": "0906ba8a037b13801cbae77e8c41d657c4db1c9b90177c4d6eedbf0c6404e1b0",
+      "bytes": 38409
+    },
+    {
+      "path": "docs/research/reference_inventory.json",
+      "git_status": "??",
+      "sha256": "1088a0be09202f0364e3191a34d84a9d5637c040132f186d15eeca0c5530494d",
+      "bytes": 9766
+    },
+    {
+      "path": "docs/upstream_README.md",
+      "git_status": "??",
+      "sha256": "8e280de59f90a4cb07f2571bcd45966979123f2447a3304b8c912b541d5cff25",
+      "bytes": 5695
+    },
+    {
+      "path": "domain/__init__.py",
+      "git_status": "??",
+      "sha256": "6b69894b50584e3acca25f3f00e39e1cde69742df7a65051bd39a5b0ec8297ec",
+      "bytes": 77
+    },
+    {
+      "path": "domain/models.py",
+      "git_status": "??",
+      "sha256": "f6ab031a35fe6729525ab2fd54b3b4c13edf7f5214582afb691186d6be818ca2",
+      "bytes": 1145
+    },
+    {
+      "path": "gui/edition_pages.py",
+      "git_status": "??",
+      "sha256": "147b5c641675f3f0219afb08a4deaf96a8ecc1f928088ed496b93f08f98e9141",
+      "bytes": 43084
+    },
+    {
+      "path": "gui/workers.py",
+      "git_status": "??",
+      "sha256": "72ac08794efb949709f7726be171b3b58016e42c5cda04dafd27fad76e0fda6a",
+      "bytes": 1474
+    },
+    {
+      "path": "importers/__init__.py",
+      "git_status": "??",
+      "sha256": "9a664e64f71adb510174c0b800c41d95d0f0205e0e6f902c275765b300e84cb2",
+      "bytes": 82
+    },
+    {
+      "path": "importers/metadata.py",
+      "git_status": "??",
+      "sha256": "5b75f13c0dce3d0e21b412dfaaf48fda66c0354d3c0f6f24eb0b6e6936b9b338",
+      "bytes": 3433
+    },
+    {
+      "path": "infrastructure/__init__.py",
+      "git_status": "??",
+      "sha256": "8d56d7909f2f1639779d4f1b1eb619a6d4b6417499ec8a538e2ed9b7699bb7d0",
+      "bytes": 69
+    },
+    {
+      "path": "infrastructure/processes.py",
+      "git_status": "??",
+      "sha256": "1dbb2d5d12719303dc661867e3a53bd214f4e8616a1f8b4c760ed254557276af",
+      "bytes": 2201
+    },
+    {
+      "path": "normalization/__init__.py",
+      "git_status": "??",
+      "sha256": "e0ddb45a662eec1feb35e303619e491b781cb380c7d08c44ce78aaaf1374ba64",
+      "bytes": 71
+    },
+    {
+      "path": "normalization/evidence.py",
+      "git_status": "??",
+      "sha256": "8237ca2decf96e12bdca6750e7939aec394b6b7440c70c8405df80d8636a8e04",
+      "bytes": 11813
+    },
+    {
+      "path": "requirements-audit.txt",
+      "git_status": "??",
+      "sha256": "a165e044fec1d7fa69692ebe5f177a050239ad7bfea0122459d68d714f874c13",
+      "bytes": 151
+    },
+    {
+      "path": "security/__init__.py",
+      "git_status": "??",
+      "sha256": "fd5eb16d1ea6147316531ba4ba2a369260fa9cb26f5cd7817a1a3e22d002c039",
+      "bytes": 81
+    },
+    {
+      "path": "security/assessment.py",
+      "git_status": "??",
+      "sha256": "80561b46a747e28b4eeff8c5a3570abc1952e3d6313396cb624bb60131a483ca",
+      "bytes": 15877
+    },
+    {
+      "path": "security/catalog.py",
+      "git_status": "??",
+      "sha256": "733ae81879560c2ce377945ad23155064fcd7eac3ff1044d886bbe95b5543a6e",
+      "bytes": 4029
+    },
+    {
+      "path": "tests/fixtures/metadata.synthetic.csv",
+      "git_status": "??",
+      "sha256": "f00a67455d239381ebff890d9aa570fe6361565cf8ba6a4a5c54fa40b240e9f4",
+      "bytes": 205
+    },
+    {
+      "path": "tests/fixtures/metadata.synthetic.json",
+      "git_status": "??",
+      "sha256": "a6289bfe9908c09a6e16652b8b46678cf2f741d67a3af9802a06f4be646da99c",
+      "bytes": 375
+    },
+    {
+      "path": "tests/test_additional_cases_v02.py",
+      "git_status": "??",
+      "sha256": "7c0787b51a82c736c0f19c18003d3a10060822c211553f00d618b349415a34f6",
+      "bytes": 5402
+    },
+    {
+      "path": "tests/test_ai_v02.py",
+      "git_status": "??",
+      "sha256": "0b6817b6158a48c0a3b5d3d23e83955ff871e788c0392d313356054d6d5c23ec",
+      "bytes": 4013
+    },
+    {
+      "path": "tests/test_collectors_v02.py",
+      "git_status": "??",
+      "sha256": "dec01077344c0a105a20a5ec6e5fe779588c0c83a5a404acce4377b5d9200784",
+      "bytes": 3031
+    },
+    {
+      "path": "tests/test_edition_repository.py",
+      "git_status": "??",
+      "sha256": "98b46e82c9b9b2a867170d56060240fbaa1444d23ddbbdeaa0aa390bfcc2426a",
+      "bytes": 2953
+    },
+    {
+      "path": "tests/test_evidence_import_v02.py",
+      "git_status": "??",
+      "sha256": "c0336cce32f1b0d24ccd6e2fe959955dd0e32b9502a2ef81113cfee59042273d",
+      "bytes": 2879
+    },
+    {
+      "path": "tests/test_reports_v02.py",
+      "git_status": "??",
+      "sha256": "f6d0a76238dde44187a0faf13b9d618126d4599db0bc2b465481310baec3437a",
+      "bytes": 1352
+    },
+    {
+      "path": "tests/test_rules_v02.py",
+      "git_status": "??",
+      "sha256": "4efa3566f72271ed2326aabd97d3169db4ddea7e57c735539271a6ad5f156aab",
+      "bytes": 5274
+    },
+    {
+      "path": "tests/test_tshark_v02.py",
+      "git_status": "??",
+      "sha256": "0e69bfed96851147ee603f0579fdbc584fa723cc11c7157d06f617910cf54ecf",
+      "bytes": 1904
+    },
+    {
+      "path": "tools/baseline_audit.py",
+      "git_status": "??",
+      "sha256": "78be17d74cbe031c0814990ef13c50f82ee5d8cbe1901dd98e3051a9f4a8cc56",
+      "bytes": 2480
+    },
+    {
+      "path": "tools/check_native_wifi.py",
+      "git_status": "??",
+      "sha256": "62e0f5056d665b1a24647240eef8c2c08af4eea28b74caf7a09ba07b4ce7c732",
+      "bytes": 1133
+    },
+    {
+      "path": "tools/fetch_research.py",
+      "git_status": "??",
+      "sha256": "e1378c3c08429083072ff8837fb9bc0e26e424b4de576c76021aebeb80422ef1",
+      "bytes": 3676
+    },
+    {
+      "path": "tools/inspect_references.py",
+      "git_status": "??",
+      "sha256": "f3dd4a4d85407bc7f165c9dd19fcef313fdc600a471716e9a44d377d640c5f86",
+      "bytes": 2977
+    },
+    {
+      "path": "tools/live_assessment_check.py",
+      "git_status": "??",
+      "sha256": "90a9a3107bf81caf5d4b87d481c8bc8679b7d63f5677293ff3146ae0d5c2dbf6",
+      "bytes": 1502
+    },
+    {
+      "path": "tools/render_reference_pages.py",
+      "git_status": "??",
+      "sha256": "3fe87ecfa3714e1b1c103a54043873ff63cced1948dade59a6c41026e1ae6a3e",
+      "bytes": 1579
+    },
+    {
+      "path": "tools/smoke_edition.py",
+      "git_status": "??",
+      "sha256": "006e7bdad420212b25c195cad6abffa2ba50edc9d832f9025889abcee4a12317",
+      "bytes": 3557
+    },
+    {
+      "path": "tools/startup_check.py",
+      "git_status": "??",
+      "sha256": "99ab8f681055a4c4a936c93b117f1d5a08c20296795d3e9dba9405e4c30644fc",
+      "bytes": 976
+    },
+    {
+      "path": "tools/validate_design.py",
+      "git_status": "??",
+      "sha256": "65f018c45ded790195fd9e3d859cd06d44627abacb9f3e8486149523cebc902d",
+      "bytes": 6515
+    }
+  ],
+  "manifest_self_excluded": true
+}

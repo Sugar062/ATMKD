@@ -1,0 +1,21 @@
+# So sánh công cụ và quyết định tích hợp
+
+Tra cứu trang chính thức ngày 07/12/2026; claims vendor chưa benchmark. H = phần cứng/driver phù hợp, P = phụ thuộc phiên bản/edition/quyền. Khả năng lý thuyết khác kiểm chứng laptop; chỉ Netsh được thử live.
+
+| Công cụ / nguồn | Mục đích, OS | Hardware/quyền và thu thập | Dữ liệu, bảo mật | Export/tích hợp/license | Giới hạn và phù hợp |
+|---|---|---|---|---|---|
+| Netsh / code baseline, MS docs | Windows AP enumeration | Card tích hợp, quyền/location theo OS; OS scan | SSID/BSSID/auth/cipher/signal/channel; không router policy | Text subprocess, thành phần Windows | **Dùng fallback**; locale/encoding/cache; live đọc 54 records |
+| Native Wi-Fi / MS-SCAN/BSS | Windows WLAN API | Không đòi monitor; WLAN service/location/driver | BSS/RSSI/frequency/IE → AKM/ciphers/PMF khi có | ctypes built-in API; điều khoản Windows | **Dùng primary**, chưa implement/test hardware; async/memory bounds |
+| Wireshark/TShark / TSHARK/WS-WLAN | Windows/Linux/macOS protocol decode | Offline file không cần capture driver; live802.11 H/monitor/Npcap | Management/RSN/PMF chi tiết nếu capture phù hợp | PCAP/PCAPNG/fields/JSON; GPL family, không bundle binary khi chưa review version license | **TShark offline extractor**, không thu payload/attack detection |
+| Scapy / SCAPY | Python packet tools đa OS | Windows rawARP cần Npcap/quyền phù hợp; chỉ connected interface/subnet | IP/MAC/replies, hostname/vendor bổ trợ; không router inventory đầy đủ | Python objects; GPL-2.0 theo package | **Kế thừa ARP có consent**; không injection/attack functions |
+| Nmap / NMAP | Windows/Linux/macOS discovery | Active probes; raw capture/privilege tùy loại | Host/service metadata; open port không là vulnerability | XML/stdout; Nmap license riêng (không mặc định MIT/GPL thuần) | **Tùy chọn**, scope<=256 addresses đề xuất, no NSE/brute/exploit |
+| Acrylic / ACRYLIC | Windows troubleshooting | Scanner adapter thường; deep capture H/edition | AP/security/channel; client/retries/SNR khi monitor | HTML/CSV/TXT/PCAP theo edition; proprietary | So sánh thủ công, không integrate; network quality trộn performance |
+| NetSpot / NETSPOT | Windows/macOS, survey/design | Card tương thích; quyền OS và features theo edition | Coverage/signal/channel/security labels | Projects/reports tùy license; proprietary | Tham khảo UI/report, không heatmap; chưa verify từng export edition |
+| inSSIDer / INSSIDER | Windows scanner/troubleshooting | Laptop adapter cho scan; supported adapter cho packet analysis | AP/security/channel/LAN context | Snapshots/cloud theo edition; proprietary | So sánh thủ công; không thu cloud/packet analytics |
+| WifiInfoView / WIFIINFO | Windows AP/IE viewer | Native WLAN/driver; user permissions/location | SSID/BSSID/RSSI/auth/cipher/IE metadata | CSV/text/HTML/XML theo trang vendor; freeware, không mặc định open source | Đối chiếu thủ công Native results, không bundle/integrate |
+| Vistumbler / VISTUMBLER | Windows AP mapping | Native API/Netsh, GPS tùy chọn | AP/network metadata/GPS | Import/export/KML/GPX; GPLv2 theo site | Ví dụ khả thi Windows, không lấy GPS/code theo MIT |
+| Kismet / KISMET | Linux/macOS, Windows qua WSL | Datasource/monitor H, capture permissions | Passive capture/WIDS và thiết bị | KismetDB/PCAP/JSON/API; nguồn mở, chưa đọc LICENSE version cụ thể | **Không tích hợp**, WIDS vượt scope và Windows tích hợp không bảo đảm |
+| WiFi Analyzer apps / LOCAL-10 | Store/mobile tùy app | Quyền location, adapter/app-specific | Chủ yếu signal/channel | Chưa xác minh license/API của từng app 2026 | Khảo sát lịch sử; tên chung không đủ định danh sản phẩm |
+| Secure Wave baseline | Windows/Linux/macOS code paths | Netsh/Scapy/ARP; scope còn lỗi | Auth/cipher và risk heuristic; SQLite/history | MIT + OUI Apache2; PDF/CSV | Nền tảng kế thừa, cần evidence/AI/Native/import và bỏ heuristics ngoài scope |
+
+Các mục còn lại trong survey đều được đối chiếu trong review 02, không tích hợp thêm công cụ vì chúng tồn tại. Không tự cài Npcap/Nmap/Wireshark; không đổi OS/hardware. License vendor và version binary phải kiểm tra lại nếu sau này đóng gói cùng app; hiện dự án chỉ gọi chương trình người dùng cài sẵn.

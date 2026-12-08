@@ -1,0 +1,10 @@
+{
+  "source": "real_netsh_nearby_scan",
+  "networks_parsed": 54,
+  "error": null,
+  "native_wlan_dll_loadable": true,
+  "tshark_in_path": false,
+  "nmap_in_path": false,
+  "active_device_scan": false,
+  "identifiers_redacted": true
+}

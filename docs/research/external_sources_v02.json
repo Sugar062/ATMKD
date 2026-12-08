@@ -1,0 +1,37 @@
+[
+  {
+    "id": "FTC-ROUTER",
+    "url": "https://consumer.ftc.gov/articles/how-secure-your-home-wi-fi-network",
+    "group": "A"
+  },
+  {
+    "id": "ACSC-ROUTER",
+    "url": "https://www.cyber.gov.au/protect-yourself/securing-your-devices/how-secure-your-device/secure-your-router",
+    "group": "A"
+  },
+  {
+    "id": "MS-SCAN-V02",
+    "url": "https://learn.microsoft.com/en-us/windows/win32/api/wlanapi/nf-wlanapi-wlanscan",
+    "group": "C"
+  },
+  {
+    "id": "WFA-WPA3-V02",
+    "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+    "group": "A"
+  },
+  {
+    "id": "FTC-HOME-V02",
+    "url": "https://consumer.ftc.gov/articles/securing-your-home-network",
+    "group": "A"
+  },
+  {
+    "id": "OPENWRT-HTTPS-V02",
+    "url": "https://openwrt.org/docs/guide-user/luci/luci.secure",
+    "group": "C"
+  },
+  {
+    "id": "ASUS-ADMIN-V02",
+    "url": "https://www.asus.com/support/faq/1039292/",
+    "group": "C"
+  }
+]

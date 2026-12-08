@@ -3,36 +3,37 @@
 from __future__ import annotations
 
 import tkinter as tk
+from tkinter import ttk
 
 from config.settings import palette, settings
-from gui.dashboard import DashboardPage
-from gui.reports_page import ReportsPage
-from gui.scan_history_page import ScanHistoryPage
-from gui.security_analyzer_page import SecurityAnalyzerPage
-from gui.settings_page import SettingsPage
-from gui.wifi_networks_page import WifiNetworksPage
+from gui.pages.dashboard import DashboardPage
+from gui.pages.scanner import WifiNetworksPage
+from gui.pages.assessment import AssessmentPage
+from gui.pages.history import HistoryPage
+from gui.pages.settings import SettingsPage
+from gui.pages.devices import DevicesPage
+from secure_wave.application.service import AnalyzerService
+from database.edition_repository import EditionRepository
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-# NOTE: there is intentionally no standalone "Connected Devices" page.
-# Connected-device information is shown as part of each WiFi network's
-# own details (double-click a network, or the Security Analyzer page).
+# AI Edition uses explicit local-inventory consent; no scan starts on navigation.
 NAV_ITEMS = [
     "Dashboard",
-    "WiFi Networks",
-    "Security Analyzer",
-    "Scan History",
-    "Reports",
+    "Wi-Fi Scanner",
+    "Security Assessment",
+    "Local Devices",
+    "Assessment History",
     "Settings",
 ]
 
 PAGE_CLASSES = {
     "Dashboard": DashboardPage,
-    "WiFi Networks": WifiNetworksPage,
-    "Security Analyzer": SecurityAnalyzerPage,
-    "Scan History": ScanHistoryPage,
-    "Reports": ReportsPage,
+    "Wi-Fi Scanner": WifiNetworksPage,
+    "Security Assessment": AssessmentPage,
+    "Local Devices": DevicesPage,
+    "Assessment History": HistoryPage,
     "Settings": SettingsPage,
 }
 
@@ -44,6 +45,26 @@ class MainWindow(tk.Tk):
         self.geometry("1200x760")
         self.minsize(1000, 640)
         self.configure(bg=palette.background)
+        style=ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("TFrame",background="#F4F7FB")
+        style.configure("TLabel",background="#F4F7FB",foreground="#243247",font=("Segoe UI",10))
+        style.configure("Title.TLabel",font=("Segoe UI",19,"bold"),foreground="#182E49")
+        style.configure("Section.TLabel",font=("Segoe UI",12,"bold"),foreground="#243247")
+        style.configure("Hint.TLabel",font=("Segoe UI",9),foreground="#596B81",background="#F4F7FB")
+        style.configure("TButton",padding=(10,7),font=("Segoe UI",10),background="#E6EDF5",foreground="#203C5D",borderwidth=0)
+        style.map("TButton",background=[("active","#D7E5F5")])
+        style.configure("Accent.TButton",background="#235E9E",foreground="#FFFFFF")
+        style.map("Accent.TButton",background=[("disabled","#AAB9CB"),("active","#194C84")],foreground=[("disabled","#F4F7FB"),("active","#FFFFFF")])
+        style.configure("TCheckbutton",background="#F4F7FB",font=("Segoe UI",10))
+        style.configure("TLabelframe",background="#F4F7FB")
+        style.configure("TLabelframe.Label",background="#F4F7FB",font=("Segoe UI",10))
+        style.configure("Treeview",rowheight=30,font=("Segoe UI",10),background="#FFFFFF",fieldbackground="#FFFFFF",foreground="#243247")
+        style.configure("Treeview.Heading",font=("Segoe UI",10,"bold"),padding=7)
+        style.configure("TNotebook.Tab",padding=(16,8),font=("Segoe UI",10))
+        self.service = AnalyzerService(EditionRepository(settings.db_path))
+        self.scan_result = self.snapshot = self.result = self.ai_analysis = self.selected_ap = None
+        self.job_owner = None
 
         self._pages: dict[str, tk.Frame] = {}
         self._nav_buttons: dict[str, tk.Button] = {}
@@ -51,6 +72,15 @@ class MainWindow(tk.Tk):
 
         self._build_layout()
         self.show_page("Dashboard")
+        self.protocol("WM_DELETE_WINDOW", self._close)
+
+    def _close(self):
+        if self.job_owner:
+            from tkinter import messagebox
+            if not messagebox.askyesno("Operation in progress", "Close the application? The current operation may not finish. An AI request already sent may still be billed.", parent=self):
+                return
+            self.job_owner.worker.cancel.set()
+        self.destroy()
 
     # -- layout ------------------------------------------------------------------
     def _build_layout(self) -> None:
@@ -95,6 +125,7 @@ class MainWindow(tk.Tk):
 
     # -- navigation ------------------------------------------------------------
     def show_page(self, name: str) -> None:
+        name={"WiFi Networks":"Wi-Fi Scanner","History":"Assessment History","Reports":"Assessment History","Data Import":"Security Assessment"}.get(name,name)
         if name not in PAGE_CLASSES:
             logger.warning("Unknown page requested: %s", name)
             return

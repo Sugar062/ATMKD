@@ -1,0 +1,1 @@
+"""Six active Tkinter pages."""

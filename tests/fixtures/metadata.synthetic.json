@@ -1,0 +1,16 @@
+[
+  {
+    "bssid": "00:11:22:33:44:55",
+    "field_name": "protocol",
+    "value": "WPA2-Personal",
+    "observed_at": "2026-12-07T00:00:00+00:00",
+    "information_basis": "reported"
+  },
+  {
+    "bssid": "00:11:22:33:44:55",
+    "field_name": "password_min_length",
+    "value": 12,
+    "observed_at": "2026-12-07T00:00:00+00:00",
+    "information_basis": "reported"
+  }
+]

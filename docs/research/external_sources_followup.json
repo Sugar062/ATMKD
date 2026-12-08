@@ -1,0 +1,10 @@
+[
+  {"id":"WFA-WPA3-V4","url":"https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf","group":"A"},
+  {"id":"NIST-97","url":"https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf","group":"A"},
+  {"id":"CERT-WPS","url":"https://www.kb.cert.org/vuls/id/723755","group":"A"},
+  {"id":"DRAGON-PAPER","url":"https://papers.mathyvanhoef.com/dragonblood.pdf","group":"B"},
+  {"id":"KRACK-PAPER","url":"https://papers.mathyvanhoef.com/ccs2017.pdf","group":"B"},
+  {"id":"CROSSREF-SURVEY","url":"https://api.crossref.org/works/10.1109/GCAT55367.2022.9972040","group":"C"},
+  {"id":"SEARCH-LITERATURE","url":"https://api.crossref.org/works?query=wireless%20security%20configuration%20assessment%20explainable&rows=5","group":"C"},
+  {"id":"OWASP-LLM","url":"https://genai.owasp.org/llmrisk/llm01-prompt-injection/","group":"C"}
+]
