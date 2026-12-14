@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Secure Wave AI Output 1.0.0",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "assessment_id",
+        "analysis_status",
+        "model",
+        "overall_risk",
+        "summary",
+        "findings",
+        "positive_findings",
+        "unknown_information",
+        "limitations"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "assessment_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "analysis_status": {
+          "const": "completed"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "overall_risk": {
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "INSUFFICIENT_EVIDENCE"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "category",
+              "severity",
+              "observation",
+              "reasoning",
+              "evidence_refs",
+              "knowledge_refs",
+              "recommendation"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "category": {
+                "type": "string",
+                "minLength": 1
+              },
+              "severity": {
+                "enum": [
+                  "LOW",
+                  "MEDIUM",
+                  "HIGH",
+                  "INSUFFICIENT_EVIDENCE"
+                ]
+              },
+              "observation": {
+                "type": "string"
+              },
+              "reasoning": {
+                "type": "string"
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "knowledge_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "recommendation": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "positive_findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "category",
+              "observation",
+              "reasoning",
+              "evidence_refs",
+              "knowledge_refs",
+              "recommendation"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "category": {
+                "type": "string",
+                "minLength": 1
+              },
+              "observation": {
+                "type": "string"
+              },
+              "reasoning": {
+                "type": "string"
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "knowledge_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "recommendation": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "unknown_information": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "analysis_status",
+        "error",
+        "assessment_id"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "analysis_status": {
+          "const": "error"
+        },
+        "assessment_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "enum": [
+                "MODEL_UNAVAILABLE",
+                "AI_NOT_CONFIGURED",
+                "TIMEOUT",
+                "INVALID_OUTPUT",
+                "CANCELLED"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

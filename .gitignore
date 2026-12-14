@@ -4,6 +4,15 @@ __pycache__/
 .venv/
 venv/
 .env
+.env.*
+*.pcap
+*.pcapng
+output/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
 
 data/*.db
 data/*.db-wal
@@ -29,3 +38,12 @@ Thumbs.db
 config.toml
 *.local.toml
 *.local.json
+
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.onnx
+weights/
+model_cache/
+.cache/

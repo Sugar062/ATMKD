@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Secure Wave Compact AI Input 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "assessment_id",
+    "assessment_mode",
+    "provenance",
+    "target",
+    "capture",
+    "advertised_security",
+    "observations",
+    "radio_environment",
+    "missing_information",
+    "conflicting_evidence",
+    "limitations",
+    "privacy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "assessment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assessment_mode": {
+      "enum": [
+        "import_capture",
+        "mock"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "band",
+        "channel",
+        "frequency_mhz"
+      ],
+      "properties": {
+        "band": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "channel": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "frequency_mhz": {
+          "type": [
+            "integer",
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "duration_seconds",
+        "truncated_frames",
+        "malformed_frames"
+      ],
+      "properties": {
+        "duration_seconds": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "truncated_frames": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "malformed_frames": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "advertised_security": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "observation_count",
+          "first_observed_offset_seconds",
+          "last_observed_offset_seconds",
+          "features",
+          "wireless_capabilities"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string"
+          },
+          "observation_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "features": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/feature"
+            }
+          },
+          "wireless_capabilities": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/feature"
+            }
+          },
+          "first_observed_offset_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "last_observed_offset_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame_statistics",
+        "connection_status",
+        "connection_events",
+        "negotiated_security"
+      ],
+      "properties": {
+        "frame_statistics": {
+          "type": "object"
+        },
+        "connection_status": {
+          "enum": [
+            "known",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "connection_events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "subtype",
+              "features",
+              "evidence_refs",
+              "count"
+            ],
+            "properties": {
+              "subtype": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "features": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/feature"
+                }
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "negotiated_security": {
+          "$ref": "#/$defs/feature"
+        }
+      }
+    },
+    "radio_environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frequency_mhz",
+        "rssi_dbm"
+      ],
+      "properties": {
+        "frequency_mhz": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "uniqueItems": true
+        },
+        "rssi_dbm": {
+          "type": "object"
+        }
+      }
+    },
+    "missing_information": {
+      "type": "array"
+    },
+    "conflicting_evidence": {
+      "type": "array"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anonymized",
+        "scope"
+      ],
+      "properties": {
+        "anonymized": {
+          "type": "boolean"
+        },
+        "scope": {
+          "const": "selected_bssid"
+        }
+      }
+    },
+    "provenance": {
+      "enum": [
+        "synthetic",
+        "captured"
+      ]
+    }
+  },
+  "$defs": {
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "value"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "known",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "value": {}
+      }
+    }
+  }
+}

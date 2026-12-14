@@ -1,0 +1,73 @@
+{
+  "open_wifi": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "no advertised RSN suite",
+      "unknown is not false"
+    ]
+  },
+  "wpa2_ccmp": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "PSK and CCMP suite advertised"
+    ]
+  },
+  "wpa2_tkip": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "TKIP suite advertised"
+    ]
+  },
+  "wpa3_personal": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "SAE and PMF required advertised"
+    ]
+  },
+  "wpa2_wpa3_transition": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "PSK and SAE suites advertised",
+      "PMF capable, requirement not advertised"
+    ]
+  },
+  "pmf_not_advertised": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "MFPC false and MFPR false are distinct known values"
+    ]
+  },
+  "pmf_optional": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "PMF capable and not required"
+    ]
+  },
+  "pmf_required": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "PMF capable and required"
+    ]
+  },
+  "wps_advertised": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "WPS advertisement observed",
+      "PIN state is not inferred"
+    ]
+  },
+  "missing_fields": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "security fields unknown",
+      "negotiated security unknown"
+    ]
+  },
+  "conflicting_configuration": {
+    "provenance": "synthetic",
+    "expected_evidence_interpretations": [
+      "two observed variants disagree",
+      "capture does not establish the cause"
+    ]
+  }
+}

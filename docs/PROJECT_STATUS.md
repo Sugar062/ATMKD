@@ -1,14 +1,21 @@
-# Project Status — AI Edition V2
+# Trạng thái dự án
 
-Upgrade Phase1–6 đã được triển khai trong workspace. Phiên bản ứng dụng2.1.0. Thiết kế đã duyệt giữ nguyên:12criteria/18rules,Quick9/Advanced18,LOW/MEDIUM/HIGH,maxseveritysaugrouping;hardening/observation không làm tăngrisk.
+## Kết quả hiện tại
 
-- Baseline thực tế trước nâng cấp: **172 passed**. Sau nâng cấp: **223passed /0failed /0skipped**. Kết quả cuối và toàn bộ file ảnh hưởng ở [UPGRADE_REPORT_V2](UPGRADE_REPORT_V2.md).
-- API: ChatCompletions/Responses có adapters riêng, optionalSSE/structuredJSON, FetchModels/TOML/secureheaders. Automated tests làmock; **chưa liveXingchi hoặc provider nào bằng keythật**.
-- UI:6pages, AnalyzeNetwork/Overview/TechnicalDetails, Manual/Import cùngAssessment, History/Reports gộp; retryAI giữassessmentID.
-- Rules: đối chiếuAST xác nhận businessconditions không đổi khi refactor; không thêmpolicy/rule.
-- HardwareV2: auditNative20/Netshraw20parsed20; sau refactorNative10BSSID completednotification/Netshraw10parsed10, khôngwarning. ScanNetsh1 cũ tồn tại nhưng không có raw cũ để kết luậnparserbug.
-- UserDB:giữnguyênvịtrí/schema;hash/counts đượcđốichiếutrướcsau. Khôngxóa3scans/3assessments hiệncó.
-- Verification:GUIrealTk/queue vớiDBriêng, syntheticHTTP/scenarios;PDFđãrender/xem. FullDPI/driver/locationdenied/Npcap/TShark/Nmap/livemodel/humanAIrubric còn cần thử.
-- Khôngcàisystemtools, khôngsửamôitrườngCodex/venv, khônggọiAPIbằngkeythật,khôngLANprobe,khôngGitreset/push.
+Bản bàn giao trên main tích hợp Offline Wi-Fi Evidence Collector vào ứng dụng Secure Wave Analyzer. Checkpoint nền tảng là commit 79cabbe trên main.
 
-Chạy: `.venv-phase0/Scripts/python.exe app.py`. Hướng dẫn mới ở [docs/user](user/user_guide.md); SourceCodeMap ở [developer/source_code_map.md](developer/source_code_map.md). Báo cáoPhase0–9 giữởphases/; tài liệuthaythế vàGUIcũ ởarchive/.
+- 232 tests đạt khi bật regression capture.
+- Regression capture có 2.825 frame và 13 AP.
+- Full/Compact schema, ẩn danh, synthetic examples, retrieval, output/reference validation và AI_NOT_CONFIGURED đều được kiểm tra.
+- Capture gốc không đổi và không thuộc repository.
+- Compact Evidence trung vị 3.816 byte, ước lượng thô 954 token. Chưa có tokenizer Qwen.
+
+## Phần đã tích hợp
+
+Trang Tkinter Capture Evidence nhập PCAP/PCAPNG, liệt kê AP, tạo Full Evidence và Compact AI JSON, truy xuất Knowledge, báo trạng thái AI và xuất Full Evidence ẩn danh. Scanner Windows, Security Rules, AI edition, SQLite, History và Reports hiện tại được giữ lại. Rules không đưa kết luận vào Compact Evidence.
+
+## Giới hạn
+
+Chưa có provider/model thật. Linux Live Capture, kiểm tra phần cứng Ubuntu và Administrator Assessment chưa được tích hợp vào trang mới. Capture thực nghiệm tiếp tục nằm ngoài repository.
+
+Hướng dẫn bàn giao chính là docs/AI_INTEGRATION_GUIDE.md. Dùng feature/qwen-provider cho phần tích hợp model.

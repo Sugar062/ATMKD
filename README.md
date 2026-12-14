@@ -1,66 +1,47 @@
-# Secure Wave Analyzer - AI Edition V2
+# Secure Wave Analyzer AI
 
-A Windows desktop tool for **Wi-Fi security configuration assessment**, extending [Stipenlufi/Secure-Wave-Analyzer](https://github.com/Stipenlufi/Secure-Wave-Analyzer).
+Ứng dụng desktop Tkinter để quét Wi-Fi trên Windows, giữ luồng Security Rules hiện tại và phân tích bằng chứng thụ động từ PCAP/PCAPNG. Capture Evidence được tích hợp trong cùng ứng dụng. Ứng dụng tạo Full Evidence 1.0.0, Compact Evidence và Knowledge Context để chuyển cho AI Analyzer.
 
-Python 3.12+, Tkinter/ttk and SQLite. The approved design remains **12 criteria / 18 rules**, Quick9 / Advanced18 and **LOW / MEDIUM / HIGH** from grouped requirement findings. No scores, IDS, attack detection, model training or EXE packaging.
+Chưa có model AI trong repository. Khi chưa cấu hình provider, Dashboard và trang Capture Evidence hiển thị AI Model Not Configured, không tạo kết quả giả.
 
-## Run
+## Chạy ứng dụng
 
-```powershell
-cd C:/Users/SUGARLAP/Secure-Wave-Analyzer
-.venv-phase0/Scripts/python.exe app.py
-```
+~~~powershell
+git clone -b main git@github.com:Sugar062/ATMKD.git
+cd ATMKD
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python app.py
+~~~
 
-For a fresh environment:
+Nếu đã clone, dùng `git switch main` và `git pull --ff-only origin main`. Nếu launcher không nhận Python 3.12, thay `py -3.12` bằng đường dẫn interpreter 3.12 có Tk. Nếu PowerShell chặn kích hoạt, sau khi tạo môi trường chạy trực tiếp
 
-```powershell
-python -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements.txt
-.venv/Scripts/python.exe app.py
-```
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+~~~
 
-The launcher supports the new src/secure_wave package automatically. No system-wide PYTHONPATH change is needed. Database and virtual environments stay in place.
+Nhập capture cần Wireshark/TShark. TShark chỉ xuất các trường metadata trong allowlist, không xuất packet payload. Chỉ xử lý capture hoặc mạng người dùng được phép đánh giá.
 
-## Main workflow
+## Luồng Capture Evidence
 
-**Wi-Fi Scanner → Select network → Security Assessment → Analyze Network**
+Mở trang Capture Evidence, nhập PCAP/PCAPNG, chọn AP rồi xem Evidence Review, Compact AI JSON và Knowledge được truy xuất. Có thể xuất Full Evidence đã ẩn danh. Compact Evidence không gửi SSID/BSSID, hash capture hoặc số thứ tự từng frame. Nó vẫn giữ biến thể, trạng thái chưa biết, xung đột, mốc thời gian tương đối và Evidence ID. Dữ liệu AP quảng bá không xác nhận cơ chế mà client đã thương lượng.
 
-Quick checks scan evidence; Advanced accepts optional router settings or CSV/JSON/PCAP metadata. Overview explains strengths, risks, improvements and missing information. Technical Details retains every rule and its evidence.
+Wi-Fi Scanner, Security Assessment, History và Reports hiện tại vẫn trong ứng dụng. Kết luận Rules tách biệt với đánh giá AI.
 
-Include AI Analysis is optional. A redacted preview and explicit confirmation precede each inference request. Chat Completions and Responses use separate wire adapters; JSON modes and SSE are optional capabilities. Offline Security Rules always remain available. No automatic inference retry or protocol fallback.
+## Tích hợp AI
 
-Settings provides Basic / Advanced configuration, Fetch Models and explicit TOML import. API keys and custom header secrets use Windows Credential Manager or session memory, never plaintext SQLite. A model catalog or text connection test does not prove structured-analysis support.
+Bắt đầu từ [Hướng dẫn tích hợp AI](docs/AI_INTEGRATION_GUIDE.md). Contract, kiến trúc và Knowledge được giải thích trong [AI Input](docs/AI_INPUT_CONTRACT.md), [AI Output](docs/AI_OUTPUT_CONTRACT.md), [Architecture](docs/ARCHITECTURE.md) và [Knowledge Base](docs/KNOWLEDGE_BASE_GUIDE.md).
 
-Assessment History includes Scan History and direct Preview/Export/Compare. PDF reports start with a readable summary and retain a technical appendix; CSV/JSON serve technical analysis.
+## Ghi công
 
-## Verify
+Phát triển từ [Secure Wave Analyzer](https://github.com/Stipenlufi/Secure-Wave-Analyzer) của Secure Wave Analyzer Contributors theo [MIT](LICENSE).
 
-```powershell
-.venv-phase0/Scripts/python.exe -m pytest -q
-.venv-phase0/Scripts/python.exe tools/validate_design.py
-.venv-phase0/Scripts/python.exe tools/startup_check.py
-.venv-phase0/Scripts/python.exe tools/verify_v2.py
-```
+## Kiểm thử
 
-Synthetic demo, isolated from your database:
+~~~powershell
+python -m pytest -q
+~~~
 
-```powershell
-.venv-phase0/Scripts/python.exe tools/demo_scenario.py wpa2-pmf-improvement
-```
-
-Native and Netsh were rechecked on this Windows laptop:20BSSIDs during audit; the final post-refactor scan returned10 each, and Netsh parsed all10BSSID lines. Counts can vary with visibility/cache. Real AI provider compatibility, including Xingchi, is **not claimed** without a successful authorized live test. Automated API tests use synthetic HTTP responses. Npcap/TShark/Nmap remain optional and are not installed automatically.
-
-No Risk Findings Detected differs from Insufficient Evidence. Risk=null is not LOW; PASS never certifies absolute safety.
-
-## Documentation
-
-Student guides are in Vietnamese; the UI is English.
-
-- [Upgrade Report V2](docs/UPGRADE_REPORT_V2.md) - changes, every affected file, screenshots and verification limits.
-- [User Guide](docs/user/user_guide.md), [Installation](docs/user/installation.md), [API Configuration](docs/user/api_configuration.md).
-- [Project Status](docs/PROJECT_STATUS.md), [Source Code Map](docs/developer/source_code_map.md), [Architecture](docs/developer/architecture.md).
-- [Security Criteria](docs/research/security_criteria.md), [Rules Catalog](docs/research/security_rules_catalog.md), [References](docs/research/references.md).
-- [Testing](docs/developer/testing_guide.md), [Troubleshooting](docs/user/troubleshooting.md).
-- [Archived upstream README](docs/archive/upstream/README.md) and historical phase records are retained.
-
-MIT: see [LICENSE](LICENSE). The inherited OUI resource retains data/oui_vendors_ATTRIBUTION.txt.
+Regression capture tùy chọn dùng COLLECTOR_TEST_CAPTURE với file ngoài repository. Xem [Test Report](docs/TEST_REPORT.md) và [Project Status](docs/PROJECT_STATUS.md).

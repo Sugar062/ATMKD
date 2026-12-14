@@ -12,6 +12,7 @@ from gui.pages.assessment import AssessmentPage
 from gui.pages.history import HistoryPage
 from gui.pages.settings import SettingsPage
 from gui.pages.devices import DevicesPage
+from gui.pages.capture_evidence import CaptureEvidencePage
 from secure_wave.application.service import AnalyzerService
 from database.edition_repository import EditionRepository
 from utils.logger import get_logger
@@ -22,6 +23,7 @@ logger = get_logger(__name__)
 NAV_ITEMS = [
     "Dashboard",
     "Wi-Fi Scanner",
+    "Capture Evidence",
     "Security Assessment",
     "Local Devices",
     "Assessment History",
@@ -31,6 +33,7 @@ NAV_ITEMS = [
 PAGE_CLASSES = {
     "Dashboard": DashboardPage,
     "Wi-Fi Scanner": WifiNetworksPage,
+    "Capture Evidence": CaptureEvidencePage,
     "Security Assessment": AssessmentPage,
     "Local Devices": DevicesPage,
     "Assessment History": HistoryPage,

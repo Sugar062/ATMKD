@@ -103,7 +103,7 @@ def test_unified_analyze_saves_once_and_no_unwanted_calls(window,monkeypatch,ai_
 
 def test_six_pages_and_settings_basics(window):
     from gui.main_window import NAV_ITEMS
-    assert len(NAV_ITEMS)==6 and "Data Import" not in NAV_ITEMS and "Reports" not in NAV_ITEMS
+    assert len(NAV_ITEMS)==7 and "Capture Evidence" in NAV_ITEMS and "Data Import" not in NAV_ITEMS and "Reports" not in NAV_ITEMS
     for name in NAV_ITEMS:window.show_page(name);window.update()
     settings=window._pages["Settings"]
     assert not settings.advanced_open

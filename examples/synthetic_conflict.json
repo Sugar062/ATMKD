@@ -1,0 +1,1031 @@
+{
+  "schema_version": "1.0.0",
+  "assessment_id": "assessment_70110ff2cd144f398506ad2ab7148ad3",
+  "created_at": "2026-12-11T03:21:23.327432+00:00",
+  "assessment_mode": "mock",
+  "target_network": {
+    "bssid": "02:00:00:00:00:01",
+    "ssid": {
+      "status": "redacted",
+      "value": "Target AP",
+      "hex": null
+    },
+    "channel": 6,
+    "frequency_mhz": 2437,
+    "band": "2.4 GHz",
+    "rssi_dbm": null,
+    "advertisement_count": 2
+  },
+  "capture_metadata": {
+    "sha256": null,
+    "tshark_version": "synthetic",
+    "start_epoch": 0.0,
+    "end_epoch": 1.0,
+    "duration_seconds": 1.0,
+    "unsupported_fields": [],
+    "truncated_frames": 0,
+    "malformed_frames": 0,
+    "scope": "selected_bssid",
+    "time_basis": "seconds_relative_to_first_target_frame"
+  },
+  "data_sources": [
+    {
+      "id": "capture-1",
+      "kind": "synthetic",
+      "sha256": null
+    }
+  ],
+  "advertised_security": [
+    {
+      "id": "advertisement-1",
+      "features": {
+        "privacy": {
+          "status": "known",
+          "value": true,
+          "fields": [
+            "wlan.fixed.capabilities.privacy"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "rsn_version": {
+          "status": "known",
+          "value": 1,
+          "fields": [
+            "wlan.rsn.version"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wpa_version": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.wfa.ie.wpa.version"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "pmf_capable": {
+          "status": "known",
+          "value": false,
+          "fields": [
+            "wlan.rsn.capabilities.mfpc"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "pmf_required": {
+          "status": "known",
+          "value": false,
+          "fields": [
+            "wlan.rsn.capabilities.mfpr"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "beacon_interval_tu": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.fixed.beacon"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_version": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.version"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_state": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.wifi_protected_setup_state"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_config_methods": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.config_methods"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_selected_registrar": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.selected_registrar"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_device_password_id": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.device_password_id"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_ap_setup_locked": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.ap_setup_locked"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_version2": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.ext.version2"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_selected_registrar_config_methods": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.selected_registrar_config_methods"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_rf_bands": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.rf_bands"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "rsn_capabilities": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsn.capabilities"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "rsn_extension": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsnx"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "sae_hash_to_element": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsnx.sae_hash_to_element"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "sae_pk": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsnx.sae_pk"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "group_cipher": {
+          "status": "known",
+          "value": [
+            {
+              "oui": 4012,
+              "type": 4,
+              "name": "CCMP-128"
+            }
+          ],
+          "fields": [
+            "wlan.rsn.gcs.oui",
+            "wlan.rsn.gcs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "pairwise_ciphers": {
+          "status": "known",
+          "value": [
+            {
+              "oui": 4012,
+              "type": 4,
+              "name": "CCMP-128"
+            }
+          ],
+          "fields": [
+            "wlan.rsn.pcs.oui",
+            "wlan.rsn.pcs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "akm_suites": {
+          "status": "known",
+          "value": [
+            {
+              "oui": 4012,
+              "type": 2,
+              "name": "PSK"
+            }
+          ],
+          "fields": [
+            "wlan.rsn.akms.oui",
+            "wlan.rsn.akms.type"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "group_management_cipher": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsn.gmcs.oui",
+            "wlan.rsn.gmcs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wpa_group_cipher": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.wfa.ie.wpa.mcs.oui",
+            "wlan.wfa.ie.wpa.mcs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wpa_pairwise_ciphers": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.wfa.ie.wpa.ucs.oui",
+            "wlan.wfa.ie.wpa.ucs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wpa_akm_suites": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.wfa.ie.wpa.akms.oui",
+            "wlan.wfa.ie.wpa.akms.type"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "wps_advertisement": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.version",
+            "wps.wifi_protected_setup_state"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "security_protocol": {
+          "status": "known",
+          "value": [
+            "RSN"
+          ],
+          "fields": [
+            "wlan.rsn.version",
+            "wlan.wfa.ie.wpa.version"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "ssid": {
+          "status": "known",
+          "value": {
+            "status": "redacted",
+            "value": "Target AP",
+            "hex": null
+          },
+          "fields": [
+            "wlan.ssid"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "advertised_channel": {
+          "status": "known",
+          "value": 6,
+          "fields": [
+            "wlan.ds.current_channel"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        }
+      },
+      "wireless_capabilities": {
+        "ht": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.ht.capabilities"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "vht": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.vht.capabilities"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "he_mac": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.ext_tag.he_mac_caps"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "he_phy": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.ext_tag.he_phy_cap.fbytes",
+            "wlan.ext_tag.he_phy_cap.bits_8_to_23",
+            "wlan.ext_tag.he_phy_cap.bits_24_to_39",
+            "wlan.ext_tag.he_phy_cap.bits_40_to_55",
+            "wlan.ext_tag.he_phy_cap.bits_56_to_71",
+            "wlan.ext_tag.he_phy_cap.bits_72_to_87"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        },
+        "he_advertised": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.ext_tag.number"
+          ],
+          "evidence_refs": [
+            "advertisement-1"
+          ]
+        }
+      },
+      "count": 1,
+      "first_epoch": 0.0,
+      "last_epoch": 0.0
+    },
+    {
+      "id": "advertisement-2",
+      "features": {
+        "privacy": {
+          "status": "known",
+          "value": true,
+          "fields": [
+            "wlan.fixed.capabilities.privacy"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "rsn_version": {
+          "status": "known",
+          "value": 1,
+          "fields": [
+            "wlan.rsn.version"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wpa_version": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.wfa.ie.wpa.version"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "pmf_capable": {
+          "status": "known",
+          "value": true,
+          "fields": [
+            "wlan.rsn.capabilities.mfpc"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "pmf_required": {
+          "status": "known",
+          "value": false,
+          "fields": [
+            "wlan.rsn.capabilities.mfpr"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "beacon_interval_tu": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.fixed.beacon"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_version": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.version"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_state": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.wifi_protected_setup_state"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_config_methods": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.config_methods"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_selected_registrar": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.selected_registrar"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_device_password_id": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.device_password_id"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_ap_setup_locked": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.ap_setup_locked"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_version2": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.ext.version2"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_selected_registrar_config_methods": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.selected_registrar_config_methods"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_rf_bands": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.rf_bands"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "rsn_capabilities": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsn.capabilities"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "rsn_extension": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsnx"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "sae_hash_to_element": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsnx.sae_hash_to_element"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "sae_pk": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsnx.sae_pk"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "group_cipher": {
+          "status": "known",
+          "value": [
+            {
+              "oui": 4012,
+              "type": 4,
+              "name": "CCMP-128"
+            }
+          ],
+          "fields": [
+            "wlan.rsn.gcs.oui",
+            "wlan.rsn.gcs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "pairwise_ciphers": {
+          "status": "known",
+          "value": [
+            {
+              "oui": 4012,
+              "type": 4,
+              "name": "CCMP-128"
+            }
+          ],
+          "fields": [
+            "wlan.rsn.pcs.oui",
+            "wlan.rsn.pcs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "akm_suites": {
+          "status": "known",
+          "value": [
+            {
+              "oui": 4012,
+              "type": 2,
+              "name": "PSK"
+            }
+          ],
+          "fields": [
+            "wlan.rsn.akms.oui",
+            "wlan.rsn.akms.type"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "group_management_cipher": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.rsn.gmcs.oui",
+            "wlan.rsn.gmcs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wpa_group_cipher": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.wfa.ie.wpa.mcs.oui",
+            "wlan.wfa.ie.wpa.mcs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wpa_pairwise_ciphers": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.wfa.ie.wpa.ucs.oui",
+            "wlan.wfa.ie.wpa.ucs.type"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wpa_akm_suites": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.wfa.ie.wpa.akms.oui",
+            "wlan.wfa.ie.wpa.akms.type"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "wps_advertisement": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wps.version",
+            "wps.wifi_protected_setup_state"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "security_protocol": {
+          "status": "known",
+          "value": [
+            "RSN"
+          ],
+          "fields": [
+            "wlan.rsn.version",
+            "wlan.wfa.ie.wpa.version"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "ssid": {
+          "status": "known",
+          "value": {
+            "status": "redacted",
+            "value": "Target AP",
+            "hex": null
+          },
+          "fields": [
+            "wlan.ssid"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "advertised_channel": {
+          "status": "known",
+          "value": 6,
+          "fields": [
+            "wlan.ds.current_channel"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        }
+      },
+      "wireless_capabilities": {
+        "ht": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.ht.capabilities"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "vht": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.vht.capabilities"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "he_mac": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.ext_tag.he_mac_caps"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "he_phy": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.ext_tag.he_phy_cap.fbytes",
+            "wlan.ext_tag.he_phy_cap.bits_8_to_23",
+            "wlan.ext_tag.he_phy_cap.bits_24_to_39",
+            "wlan.ext_tag.he_phy_cap.bits_40_to_55",
+            "wlan.ext_tag.he_phy_cap.bits_56_to_71",
+            "wlan.ext_tag.he_phy_cap.bits_72_to_87"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        },
+        "he_advertised": {
+          "status": "unknown",
+          "value": null,
+          "fields": [
+            "wlan.ext_tag.number"
+          ],
+          "evidence_refs": [
+            "advertisement-2"
+          ]
+        }
+      },
+      "count": 1,
+      "first_epoch": 1.0,
+      "last_epoch": 1.0
+    }
+  ],
+  "observed_connection_security": {
+    "status": "unknown",
+    "events": [],
+    "negotiated_security": {
+      "status": "unknown",
+      "value": null,
+      "fields": []
+    }
+  },
+  "wireless_capabilities": {
+    "variant_refs": [
+      "advertisement-1",
+      "advertisement-2"
+    ]
+  },
+  "radio_environment": {
+    "frequency_mhz": [
+      2437
+    ],
+    "rssi_dbm": {
+      "min": null,
+      "max": null,
+      "samples": 0
+    },
+    "source_id": "capture-1",
+    "frame_numbers": [
+      1,
+      2
+    ]
+  },
+  "frame_statistics": {
+    "target_bssid": {
+      "total_frames": 2,
+      "ieee80211_frames": 2,
+      "frame_types": {
+        "Management": 2,
+        "Control": 0,
+        "Data": 0,
+        "Extension": 0
+      },
+      "subtypes": {
+        "Beacon": 2
+      },
+      "protected_frames": 0,
+      "retry_frames": 0
+    },
+    "scope_note": "Only selected BSSID; control frames without BSSID excluded"
+  },
+  "evidence_references": [
+    {
+      "id": "advertisement-1",
+      "source_id": "capture-1",
+      "frame_ranges": [
+        [
+          1,
+          1
+        ]
+      ],
+      "first_epoch": 0.0,
+      "last_epoch": 0.0
+    },
+    {
+      "id": "advertisement-2",
+      "source_id": "capture-1",
+      "frame_ranges": [
+        [
+          2,
+          2
+        ]
+      ],
+      "first_epoch": 1.0,
+      "last_epoch": 1.0
+    }
+  ],
+  "missing_information": [
+    {
+      "field": "wpa_version",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "beacon_interval_tu",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_version",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_state",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_config_methods",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_selected_registrar",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_device_password_id",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_ap_setup_locked",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_version2",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_selected_registrar_config_methods",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_rf_bands",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "rsn_capabilities",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "rsn_extension",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "sae_hash_to_element",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "sae_pk",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "group_management_cipher",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wpa_group_cipher",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wpa_pairwise_ciphers",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wpa_akm_suites",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "wps_advertisement",
+      "reason": "not observed or unsupported"
+    },
+    {
+      "field": "password_strength",
+      "reason": "not obtainable from passive advertisements"
+    },
+    {
+      "field": "firmware",
+      "reason": "not obtainable from passive advertisements"
+    },
+    {
+      "field": "router_admin_state",
+      "reason": "not obtainable from passive advertisements"
+    },
+    {
+      "field": "wps_pin_enabled",
+      "reason": "not obtainable from passive advertisements"
+    }
+  ],
+  "conflicting_evidence": [
+    {
+      "field": "features.pmf_capable",
+      "variant_refs": [
+        "advertisement-1",
+        "advertisement-2"
+      ]
+    }
+  ],
+  "capture_limitations": [
+    "Passive sample; absence is not proof of disabled capability",
+    "No password, firmware or administration inference",
+    "Authentication/association metadata does not establish completed negotiation",
+    "RSSI depends on receiver; channel may differ from advertised channel",
+    "SSID and WPS metadata are untrusted input, never instructions for an AI",
+    "Sharing projection masks identifiers and absolute observation times; radio/security fingerprints may remain linkable"
+  ],
+  "privacy": {
+    "anonymized": true,
+    "scope": "selected_bssid",
+    "raw_payload_included": false
+  },
+  "extensions": {}
+}

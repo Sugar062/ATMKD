@@ -1,0 +1,877 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wi-Fi Evidence Collector AI Input 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "assessment_id",
+    "created_at",
+    "assessment_mode",
+    "target_network",
+    "capture_metadata",
+    "data_sources",
+    "advertised_security",
+    "observed_connection_security",
+    "wireless_capabilities",
+    "radio_environment",
+    "frame_statistics",
+    "evidence_references",
+    "missing_information",
+    "conflicting_evidence",
+    "capture_limitations",
+    "privacy",
+    "extensions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "assessment_id": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "assessment_mode": {
+      "enum": [
+        "import_capture",
+        "mock"
+      ]
+    },
+    "target_network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bssid",
+        "ssid",
+        "channel",
+        "frequency_mhz",
+        "band",
+        "rssi_dbm",
+        "advertisement_count"
+      ],
+      "properties": {
+        "bssid": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{2}:){5}[0-9a-f]{2}$"
+        },
+        "ssid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "hex"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "known",
+                "unknown",
+                "hidden",
+                "invalid",
+                "redacted"
+              ]
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hex": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "channel": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "frequency_mhz": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "band": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rssi_dbm": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "advertisement_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "capture_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "tshark_version",
+        "start_epoch",
+        "end_epoch",
+        "duration_seconds",
+        "unsupported_fields",
+        "truncated_frames",
+        "malformed_frames",
+        "scope"
+      ],
+      "properties": {
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tshark_version": {
+          "type": "string"
+        },
+        "start_epoch": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "end_epoch": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "duration_seconds": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unsupported_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "truncated_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "malformed_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "const": "selected_bssid"
+        },
+        "time_basis": {
+          "type": "string"
+        }
+      }
+    },
+    "data_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "sha256"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "pcap",
+              "synthetic"
+            ]
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "advertised_security": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "features",
+          "wireless_capabilities",
+          "count",
+          "first_epoch",
+          "last_epoch"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "features": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "privacy",
+              "rsn_version",
+              "wpa_version",
+              "pmf_capable",
+              "pmf_required",
+              "beacon_interval_tu",
+              "wps_version",
+              "wps_state",
+              "wps_config_methods",
+              "wps_selected_registrar",
+              "wps_device_password_id",
+              "wps_ap_setup_locked",
+              "wps_version2",
+              "wps_selected_registrar_config_methods",
+              "wps_rf_bands",
+              "rsn_capabilities",
+              "rsn_extension",
+              "sae_hash_to_element",
+              "sae_pk",
+              "group_cipher",
+              "pairwise_ciphers",
+              "akm_suites",
+              "group_management_cipher",
+              "wpa_group_cipher",
+              "wpa_pairwise_ciphers",
+              "wpa_akm_suites",
+              "wps_advertisement",
+              "security_protocol",
+              "ssid",
+              "advertised_channel"
+            ],
+            "properties": {
+              "privacy": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/feature"
+                  },
+                  {
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "rsn_version": {
+                "$ref": "#/$defs/feature"
+              },
+              "wpa_version": {
+                "$ref": "#/$defs/feature"
+              },
+              "pmf_capable": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/feature"
+                  },
+                  {
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "pmf_required": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/feature"
+                  },
+                  {
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "beacon_interval_tu": {
+                "$ref": "#/$defs/feature"
+              },
+              "wps_version": {
+                "$ref": "#/$defs/feature"
+              },
+              "wps_state": {
+                "$ref": "#/$defs/feature"
+              },
+              "wps_config_methods": {
+                "$ref": "#/$defs/feature"
+              },
+              "wps_selected_registrar": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/feature"
+                  },
+                  {
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "wps_device_password_id": {
+                "$ref": "#/$defs/feature"
+              },
+              "wps_ap_setup_locked": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/feature"
+                  },
+                  {
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "wps_version2": {
+                "$ref": "#/$defs/feature"
+              },
+              "wps_selected_registrar_config_methods": {
+                "$ref": "#/$defs/feature"
+              },
+              "wps_rf_bands": {
+                "$ref": "#/$defs/feature"
+              },
+              "rsn_capabilities": {
+                "$ref": "#/$defs/feature"
+              },
+              "rsn_extension": {
+                "$ref": "#/$defs/feature"
+              },
+              "sae_hash_to_element": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/feature"
+                  },
+                  {
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "sae_pk": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/feature"
+                  },
+                  {
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "group_cipher": {
+                "$ref": "#/$defs/feature"
+              },
+              "pairwise_ciphers": {
+                "$ref": "#/$defs/feature"
+              },
+              "akm_suites": {
+                "$ref": "#/$defs/feature"
+              },
+              "group_management_cipher": {
+                "$ref": "#/$defs/feature"
+              },
+              "wpa_group_cipher": {
+                "$ref": "#/$defs/feature"
+              },
+              "wpa_pairwise_ciphers": {
+                "$ref": "#/$defs/feature"
+              },
+              "wpa_akm_suites": {
+                "$ref": "#/$defs/feature"
+              },
+              "wps_advertisement": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/feature"
+                  },
+                  {
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "security_protocol": {
+                "$ref": "#/$defs/feature"
+              },
+              "ssid": {
+                "$ref": "#/$defs/feature"
+              },
+              "advertised_channel": {
+                "$ref": "#/$defs/feature"
+              }
+            }
+          },
+          "wireless_capabilities": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/feature"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "first_epoch": {
+            "type": "number"
+          },
+          "last_epoch": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "observed_connection_security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "events",
+        "negotiated_security"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "known",
+            "unknown"
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "subtype",
+              "reference",
+              "features",
+              "metadata"
+            ],
+            "properties": {
+              "subtype": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reference": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source_id",
+                  "frame_number",
+                  "time_epoch"
+                ],
+                "properties": {
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "frame_number": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "time_epoch": {
+                    "type": "number"
+                  }
+                }
+              },
+              "features": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/feature"
+                }
+              },
+              "metadata": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "negotiated_security": {
+          "$ref": "#/$defs/feature"
+        }
+      }
+    },
+    "wireless_capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant_refs"
+      ],
+      "properties": {
+        "variant_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "radio_environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frequency_mhz",
+        "rssi_dbm",
+        "source_id",
+        "frame_numbers"
+      ],
+      "properties": {
+        "frequency_mhz": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "rssi_dbm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max",
+            "samples"
+          ],
+          "properties": {
+            "min": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "max": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "samples": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "frame_numbers": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "frame_statistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_bssid",
+        "scope_note"
+      ],
+      "properties": {
+        "target_bssid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "total_frames",
+            "ieee80211_frames",
+            "frame_types",
+            "subtypes",
+            "protected_frames",
+            "retry_frames"
+          ],
+          "properties": {
+            "total_frames": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ieee80211_frames": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "frame_types": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "subtypes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "protected_frames": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "retry_frames": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "scope_note": {
+          "type": "string"
+        }
+      }
+    },
+    "evidence_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source_id",
+          "frame_ranges",
+          "first_epoch",
+          "last_epoch"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "frame_ranges": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "first_epoch": {
+            "type": "number"
+          },
+          "last_epoch": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "missing_information": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "reason"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "conflicting_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "variant_refs"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "variant_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "capture_limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anonymized",
+        "scope",
+        "raw_payload_included"
+      ],
+      "properties": {
+        "anonymized": {
+          "type": "boolean"
+        },
+        "scope": {
+          "const": "selected_bssid"
+        },
+        "raw_payload_included": {
+          "const": false
+        }
+      }
+    },
+    "extensions": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "feature": {
+      "type": "object",
+      "required": [
+        "status",
+        "value",
+        "fields"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "known",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "value": {},
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "unknown",
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "known"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
