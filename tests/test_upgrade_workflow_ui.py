@@ -39,7 +39,12 @@ def window(shared_window,tmp_path,monkeypatch):
     for widget in list(w._pages.values()):widget.destroy()
     w._pages={};w._current_page=None;w.job_owner=None
     w.service=AnalyzerService(EditionRepository(tmp_path/"ui.db"))
-    w.snapshot=w.result=w.ai_analysis=w.scan_result=None
+    w.snapshot=w.result=w.ai_analysis=w.scan_result=w.latest_assessment=None
+    from application.wifi_evidence.storage import AssessmentStorage
+    from application.wifi_evidence.library import AssessmentLibrary
+    w.assessment_storage = AssessmentStorage(tmp_path/"config.json", default=tmp_path/"default",
+                                             legacy=tmp_path/"legacy")
+    w.assessment_library = AssessmentLibrary(w.assessment_storage)
     monkeypatch.setattr("secure_wave.ai.credentials.read_key",lambda slot:None)
     monkeypatch.setattr("gui.pages.settings.read_key",lambda slot:None)
     monkeypatch.setattr("gui.pages.settings.read_headers",lambda:{})
@@ -102,10 +107,9 @@ def test_unified_analyze_saves_once_and_no_unwanted_calls(window,monkeypatch,ai_
 
 
 def test_pages_and_settings_basics(window):
-    import platform
     from gui.main_window import NAV_ITEMS
-    assert ("Assessment Results" in NAV_ITEMS) == (platform.system() == "Linux")
-    assert "Capture Evidence" in NAV_ITEMS and "Data Import" not in NAV_ITEMS and "Reports" not in NAV_ITEMS
+    assert NAV_ITEMS == ["Dashboard", "Wi-Fi Scanner", "Import & Capture",
+                         "Assessment Results", "Assessment History", "Settings"]
     for name in NAV_ITEMS:window.show_page(name);window.update()
     settings=window._pages["Settings"]
     assert not settings.advanced_open
@@ -174,7 +178,7 @@ def test_linux_scanner_capture_evidence_export_flow(window, monkeypatch, tmp_pat
     assert len(scanner.table.get_children()) == 1
     scanner.sort("Channel")
     scanner.table.selection_set(scanner.table.get_children()[0]); scanner.choose()
-    capture = window._pages["Capture Evidence"]
+    capture = window._pages["Import & Capture"]
     assert "2357:010c" in capture.live_target.get()
     row = synthetic_row(); row["wlan.fixed.beacon"] = ["100"]
     reader = SimpleNamespace(read=lambda *args, **kwargs: [row], version="synthetic", unsupported=[])
@@ -207,3 +211,42 @@ def test_close_waits_for_worker_cleanup(window, monkeypatch):
     scheduled.pop()()
     assert destroyed
     window.closing = False
+
+def test_saved_history_and_storage_controls(window, monkeypatch, tmp_path):
+    from application.wifi_evidence.service import WifiEvidenceService
+    from application.wifi_evidence.workflow import persist_assessment
+    from tests.wifi_evidence.fixtures import BSSID, synthetic_assessment
+
+    window.show_page("Settings")
+    page = window._pages["Settings"]
+    destination = tmp_path / "new location"
+    monkeypatch.setattr("gui.pages.settings.filedialog.askdirectory", lambda **kwargs: str(destination))
+    page.browse_storage()
+    assert page.storage_path.get() == str(destination)
+    page.restore_storage()
+    assert destination in window.assessment_storage.roots()
+
+    archive = destination / "TestAP__2026-12-15_20-45-01__b1c2d3"
+    archive.mkdir()
+    data = WifiEvidenceService().build_evidence(synthetic_assessment(), BSSID)
+    persist_assessment(data, archive, "capture.pcapng", lambda stage: None)
+    window.show_page("Assessment History")
+    history = window._pages["Assessment History"]
+    assert history.capture_table.get_children() == (str(archive),)
+    history.capture_query.set("no matching target")
+    assert not history.capture_table.get_children()
+    history.capture_query.set("test")
+    history.capture_filter.set("NO_EVIDENCE")
+    history.render_captures()
+    assert not history.capture_table.get_children()
+    history.capture_filter.set("All evidence statuses")
+    history.sort_captures(4)
+    history.capture_table.selection_set(str(archive))
+    history.view_capture()
+    assert window._current_page == "Assessment Results"
+    results = window._pages["Assessment Results"]
+    assert [results.tabs.tab(tab, "text") for tab in results.tabs.tabs()] == [
+        "Overview", "Security Evidence", "Retrieved Knowledge", "AI Analysis", "Raw JSON"]
+    results.copy_input()
+    assert window.clipboard_get() == (archive / "ai_input.json").read_text()
+    assert not (archive / "ai_output.json").exists()

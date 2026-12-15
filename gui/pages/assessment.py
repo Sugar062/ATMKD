@@ -47,7 +47,7 @@ def overview_parts(bundle):
 
 class AssessmentPage(Page):
     def __init__(self,parent,app):
-        super().__init__(parent,app,"Security Assessment")
+        super().__init__(parent,app,"Legacy Configuration Tools")
         self.analyze_button=self.button("Analyze Network",self.analyze)
         self.button("Manual Input",self.manual);self.button("Import Data",self.import_data)
         self.button("View Evidence",self.evidence);self.button("Retry AI Analysis",self.retry_ai)
@@ -292,8 +292,8 @@ class ImportDialog(tk.Toplevel):
         if path.lower().endswith((".pcap", ".pcapng")):
             app = self.page.app
             self.destroy()
-            app.show_page("Capture Evidence")
-            app._pages["Capture Evidence"].open_capture(path)
+            app.show_page("Import & Capture")
+            app._pages["Import & Capture"].open_capture(path)
             return
         mapping=None
         if path.lower().endswith(".csv") and messagebox.askyesno("CSV mapping","Use custom column names? Choose No for the documented five-column format.",parent=self):

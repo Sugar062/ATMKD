@@ -148,7 +148,7 @@ class WifiNetworksPage(Page):
             if self.linux:
                 self.app.selected_adapter = next((a for a in self.app.linux_adapters if a["id"] == ap.interface_id), None)
                 self.app.selected_ap = ap
-                self.app.show_page("Capture Evidence")
+                self.app.show_page("Import & Capture")
                 return
             self.app.selected_ap=ap;self.change_snapshot(snapshot_for(ap));self.app.show_page("Security Assessment")
 

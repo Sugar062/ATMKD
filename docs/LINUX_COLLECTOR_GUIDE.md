@@ -6,10 +6,12 @@
 2. Wi-Fi Scanner tự quét khi có đúng một card USB. Nếu có nhiều USB, chọn đúng card rồi nhấn **Scan Networks**. Dùng **Refresh Adapters** sau khi cắm lại USB.
 3. Chọn BSSID được phép, nhấn **Start Assessment**, kiểm tra USB, tần số và xác nhận quyền đánh giá. Xác thực Polkit nếu được hỏi. Luồng chính thu Beacon tối đa 30 giây.
 4. Sau khi khôi phục adapter, ứng dụng tự đọc PCAPNG bằng TShark, tạo bằng chứng, truy xuất Knowledge và kiểm tra schema. **Assessment Results** hiển thị số frame mục tiêu, chất lượng, đặc trưng và dữ liệu chưa xác định.
-5. **Open Output Folder** mở thư mục riêng `~/.local/share/secure-wave/assessments/<uuid>/`. Thư mục chứa `capture.pcapng`, `full_evidence.json`, `compact_evidence.json`, `retrieved_knowledge.json`, `ai_input.json` và `manifest.json`. Chỉ chia sẻ bản ẩn danh từ **Export Assessment Bundle**.
+5. **Open Assessment Folder** mở thư mục riêng `~/Documents/Secure-Wave-Analyzer/Assessments/<SSID>__<local-time>__<short-id>/` theo mặc định. Nếu hệ thống có cấu hình thư mục Documents riêng, ứng dụng dùng vị trí đó. Thư mục chứa `capture.pcapng`, `full_evidence.json`, `compact_evidence.json`, `retrieved_knowledge.json`, `ai_input.json` và `manifest.json`. Chỉ chia sẻ bản ẩn danh từ **Export Assessment**.
 6. **View AI Input** đọc trực tiếp file đã lưu. Khi chưa có model, kiểm tra ba trạng thái **Evidence Collection Completed**, **AI Input Ready**, **AI Model Not Configured**. Chỉ có `ai_output.json` sau khi inference thành công và đầu ra đạt kiểm tra schema, ID và tham chiếu.
 
-Khi hủy hoặc lỗi thu thập, file capture cục bộ có thể còn lại. Kiểm tra adapter nếu có cảnh báo khôi phục. Trang kết quả giữ lần hoàn thành gần nhất. Để chỉnh thời lượng 1–300 giây hoặc dừng sớm và xử lý, chọn AP rồi dùng **Advanced Capture**. Để nhập file thủ công, mở **Capture Evidence**.
+Khi hủy hoặc lỗi thu thập, file capture cục bộ có thể còn lại. Kiểm tra adapter nếu có cảnh báo khôi phục. Trang kết quả giữ lần hoàn thành gần nhất. Để chỉnh thời lượng 1–300 giây hoặc dừng sớm và xử lý, chọn AP rồi dùng **Advanced Capture**. Để nhập file thủ công, mở **Import & Capture**.
+
+**Settings → Assessment Storage Location** đổi vị trí ghi cho các phiên mới. Assessment History đọc thư mục cũ `~/.local/share/secure-wave/assessments/`, mặc định mới và các thư mục từng chọn. Ứng dụng không di chuyển hồ sơ cũ. Tên thư mục có thể chứa SSID nên chỉ chia sẻ bản export ẩn danh. Replay từ History dùng AI Input đã lưu và ghi kết quả riêng trong cấu hình ứng dụng; hồ sơ chưa có context phiên bản vẫn xem và export được. Report SQLite và scan cũ có tab riêng trong Assessment History.
 
 ## Scanner
 

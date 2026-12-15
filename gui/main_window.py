@@ -7,6 +7,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from config.settings import palette, settings
+from application.wifi_evidence.library import AssessmentLibrary
+from application.wifi_evidence.storage import AssessmentStorage
 from gui.pages.dashboard import DashboardPage
 from gui.pages.results import ResultsPage
 from gui.pages.scanner import WifiNetworksPage
@@ -21,14 +23,11 @@ from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-# AI Edition uses explicit local-inventory consent; no scan starts on navigation.
 NAV_ITEMS = [
     "Dashboard",
     "Wi-Fi Scanner",
-    *(["Assessment Results"] if platform.system() == "Linux" else []),
-    "Capture Evidence",
-    "Security Assessment",
-    "Local Devices",
+    "Import & Capture",
+    "Assessment Results",
     "Assessment History",
     "Settings",
 ]
@@ -37,7 +36,7 @@ PAGE_CLASSES = {
     "Dashboard": DashboardPage,
     "Wi-Fi Scanner": WifiNetworksPage,
     "Assessment Results": ResultsPage,
-    "Capture Evidence": CaptureEvidencePage,
+    "Import & Capture": CaptureEvidencePage,
     "Security Assessment": AssessmentPage,
     "Local Devices": DevicesPage,
     "Assessment History": HistoryPage,
@@ -81,8 +80,10 @@ class MainWindow(tk.Tk):
         self._nav_buttons: dict[str, tk.Button] = {}
         self._current_page: str | None = None
 
-        self._build_layout()
+        self.assessment_storage = AssessmentStorage()
+        self.assessment_library = AssessmentLibrary(self.assessment_storage)
         self.latest_assessment = None
+        self._build_layout()
         if platform.system() == "Linux":
             self.show_page("Wi-Fi Scanner")
             scanner = self._pages["Wi-Fi Scanner"]
@@ -154,13 +155,14 @@ class MainWindow(tk.Tk):
 
     # -- navigation ------------------------------------------------------------
     def show_page(self, name: str) -> None:
-        name={"WiFi Networks":"Wi-Fi Scanner","History":"Assessment History","Reports":"Assessment History","Data Import":"Security Assessment"}.get(name,name)
+        name={"WiFi Networks":"Wi-Fi Scanner","History":"Assessment History","Reports":"Assessment History","Data Import":"Import & Capture","Capture Evidence":"Import & Capture"}.get(name,name)
         if name not in PAGE_CLASSES:
             logger.warning("Unknown page requested: %s", name)
             return
 
         if self._current_page:
-            self._nav_buttons[self._current_page].config(bg=palette.surface, fg=palette.text)
+            if previous := self._nav_buttons.get(self._current_page):
+                previous.config(bg=palette.surface, fg=palette.text)
             self._pages[self._current_page].pack_forget()
 
         if name not in self._pages:
@@ -177,5 +179,6 @@ class MainWindow(tk.Tk):
                     logger.warning("Refresh failed for page %s: %s", name, exc)
 
         self._pages[name].pack(fill="both", expand=True)
-        self._nav_buttons[name].config(bg=palette.surface_alt, fg=palette.accent)
+        if active := self._nav_buttons.get(name):
+            active.config(bg=palette.surface_alt, fg=palette.accent)
         self._current_page = name

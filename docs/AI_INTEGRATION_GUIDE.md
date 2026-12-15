@@ -9,7 +9,7 @@ cd ~/ATMKD
 bash scripts/run_ubuntu.sh
 ```
 
-Với Live, chọn AP được phép trong **Wi-Fi Scanner** và dùng **Start Assessment**. Với file, dùng **Capture Evidence → Import PCAP / PCAPNG**, chọn BSSID rồi dùng **Save Assessment** để lưu hồ sơ riêng. Chọn PCAP từ hộp nhập của **Security Assessment** cũng mở trang **Capture Evidence**. CSV/JSON, khảo sát và nhập thủ công dạng snapshot vẫn là đường tương thích riêng.
+Với Live, chọn AP được phép trong **Wi-Fi Scanner** và dùng **Start Assessment**. Với file, dùng **Import & Capture → Import PCAP / PCAPNG**, chọn BSSID rồi dùng **Save Assessment** để lưu hồ sơ riêng. Chọn PCAP từ hộp nhập của **Legacy Configuration Tools** cũng mở trang **Import & Capture**. CSV/JSON, khảo sát và nhập thủ công dạng snapshot vẫn là đường tương thích riêng.
 
 Live và Import dùng chung `PcapReader → Assessment → WifiEvidenceService.build_evidence → Compact + Technical Rules + Knowledge`. AI chỉ nhìn thấy envelope theo [analyzer_input.schema.json](../contracts/analyzer_input.schema.json). Khi chưa cấu hình provider, thu/nhập và lưu đầu vào vẫn hoàn tất. Lỗi AI không phủ nhận bằng chứng đã thu.
 
@@ -23,7 +23,7 @@ Live và Import dùng chung `PcapReader → Assessment → WifiEvidenceService.b
 
 ## Gắn provider và phát lại một assessment
 
-Interface ổn định là [AIAnalyzer](../ai_core/interface.py) với `analyze(evidence, knowledge)`. Model local có thể tự cài interface, dùng `ai_core.prompt.SYSTEM` và trả dict cùng hợp đồng. OpenAI-compatible dùng lại endpoint/protocol/timeout/TLS/custom headers từ transport hiện có. Provider được đăng ký cho tiến trình đang chạy. Cấu hình legacy trong GUI không tự đăng ký Capture provider hoặc tự khởi động kết nối mạng. Khi provider đã đăng ký, Start Assessment có thể tự chạy inference sau khi lưu dữ liệu, nên chỉ đăng ký một đích mà người dùng đã cho phép.
+Interface ổn định là [AIAnalyzer](../ai_core/interface.py) với `analyze(evidence, knowledge)`. Model local có thể tự cài interface, dùng `ai_core.prompt.SYSTEM` và trả dict cùng hợp đồng. OpenAI-compatible dùng lại endpoint/protocol/timeout/TLS/custom headers từ transport hiện có. Provider được đăng ký cho tiến trình đang chạy. Lưu cấu hình provider trong Settings chưa bật Capture AI. Dùng **Enable Saved Provider for This Session** để bật Capture AI sau khi kiểm tra đích. Khi chỉ mở Settings hay History, ứng dụng không gửi yêu cầu. Khi provider đã đăng ký, Start Assessment có thể tự chạy inference sau khi lưu dữ liệu, nên chỉ đăng ký một đích mà người dùng đã cho phép.
 
 Ví dụ phát lại trên Ubuntu. Các biến môi trường bên dưới phải được đặt qua cấu hình phiên hoặc kho bí mật của bạn.
 
@@ -52,7 +52,7 @@ PY
 
 Chọn `chat_completions` hoặc `responses` tương ứng với dịch vụ. Cấu hình local tương thích HTTP chỉ được dùng loopback theo lớp transport; implementation local qua interface không cần HTTP. Schema-mode tùy khả năng endpoint. Luôn chạy validator cục bộ kể cả khi API có kiểm schema. Không sửa Collector để thêm model.
 
-`analyze_saved` đọc lại đầu vào đã lưu và kiểm Assessment ID. Hồ sơ 1.0 thiếu context được nâng cấp từ Full Evidence, ghi `ai_input_replay.json` riêng, giữ nguyên file gốc. Khi dùng bản xuất chia sẻ không có envelope, ghép `compact_evidence.json` và `retrieved_knowledge.json` theo schema; xem trước trước khi gọi adapter. Một thư mục đã có `ai_output.json` được giữ nguyên; dùng bản sao hợp lệ cho thử nghiệm tiếp theo. Adapter mạng kiểm Knowledge theo bản cục bộ. Khi Knowledge Base thay đổi, dựng một assessment mới từ PCAPNG hoặc tạo bản replay mới có ghi phiên bản để tránh thay đổi âm thầm đầu vào.
+`analyze_saved` đọc lại đầu vào đã lưu và kiểm Assessment ID. Hồ sơ 1.0 thiếu context được nâng cấp từ Full Evidence, ghi `ai_input_replay.json` riêng, giữ nguyên file gốc. Khi dùng bản xuất chia sẻ không có envelope, ghép `compact_evidence.json` và `retrieved_knowledge.json` theo schema; xem trước trước khi gọi adapter. Trong GUI, **Assessment History → Analyze with AI** dùng input đã có context và giữ archive nguyên trạng, kể cả manifest. Output replay được lưu riêng trong ứng dụng và hiện trong Results. Lệnh tích hợp trực tiếp bên trên tiếp tục dùng hợp đồng replay hiện tại của CLI; dùng bản sao riêng nếu cần giữ nguyên archive. Adapter mạng kiểm Knowledge theo bản cục bộ. Khi Knowledge Base thay đổi, dựng một assessment mới từ PCAPNG hoặc tạo bản replay mới có ghi phiên bản để tránh thay đổi âm thầm đầu vào.
 
 Không gửi PCAPNG, Full Evidence, SSID/BSSID hoặc credential vào prompt. Compact còn metadata radio nên có thể liên kết với dữ liệu khác. Không đưa bí mật, HTTP headers hoặc full request chứa header vào log/hồ sơ. Output API thực chưa được kiểm thử trong đợt này; chỉ transport mô phỏng và validator được nghiệm thu cục bộ.
 

@@ -25,7 +25,7 @@ def _display(value):
 
 class CaptureEvidencePage(Page):
     def __init__(self, parent, app):
-        super().__init__(parent, app, "Capture Evidence and AI Analysis")
+        super().__init__(parent, app, "Import & Capture")
         self.service = WifiEvidenceService()
         self.assessment = None
         self.full_evidence = None
@@ -37,12 +37,16 @@ class CaptureEvidencePage(Page):
         self.quality = None
         self.knowledge_enabled = tk.BooleanVar(value=True)
         self.button("Import PCAP / PCAPNG", self.import_capture)
-        self.button("Build Evidence", self.build_selected)
         self.button("Run AI Analysis", self.run_ai)
         self.button("Save Assessment", self.save_assessment)
-        self.button("Export Anonymized Full JSON", self.export_evidence)
-        ttk.Checkbutton(self.bar, text="Retrieve Knowledge", variable=self.knowledge_enabled).pack(side="left", padx=8)
-        ttk.Button(self, text="Export Assessment Bundle (anonymized)", command=self.export_bundle).pack(anchor="w", padx=12, pady=3)
+        options = ttk.Frame(self)
+        options.pack(fill="x", padx=12, pady=4)
+        ttk.Button(options, text="Build Evidence", command=self.build_selected).pack(side="left", padx=3)
+        ttk.Button(options, text="Export Anonymized Bundle", command=self.export_bundle).pack(side="left", padx=3)
+        ttk.Button(options, text="Export Full JSON", command=self.export_evidence).pack(side="left", padx=3)
+        ttk.Checkbutton(options, text="Retrieve Knowledge", variable=self.knowledge_enabled).pack(side="left", padx=8)
+        ttk.Button(options, text="Manual / CSV Tools",
+                   command=lambda: app.show_page("Security Assessment")).pack(side="right", padx=3)
 
         if platform.system() == "Linux":
             controls = ttk.LabelFrame(self, text="Live Capture — permitted target Beacons only", padding=8)
@@ -249,9 +253,13 @@ class CaptureEvidencePage(Page):
             messagebox.showinfo("Evidence required", "Build evidence for an AP first.", parent=self)
             return
         data, source = self.built, self.capture_path
-        self.run(lambda: save_import(data, source),
-                 lambda saved: self.status.set(f"AI input saved to {saved['folder']}"),
-                 stage="Saving private assessment")
+        def complete(saved):
+            self.app.latest_assessment = saved
+            self.status.set("Assessment saved.")
+            if not self.app.closing:
+                self.app.show_page("Assessment Results")
+
+        self.run(lambda: save_import(data, source), complete, stage="Saving private assessment")
 
     def run_ai(self):
         if not self.compact:

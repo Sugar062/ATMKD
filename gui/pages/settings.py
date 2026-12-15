@@ -5,9 +5,13 @@ import time
 import tkinter as tk
 from dataclasses import asdict
 from tkinter import ttk, filedialog, simpledialog, messagebox
+from ai_core.analyzer import configure_analyzer, get_analyzer, is_configured, reset_analyzer
+from ai_core.providers.openai_compatible import CaptureOpenAIAnalyzer
 from secure_wave.ai.config_import import read_config, import_provider
 from secure_wave.ai.credentials import delete_key, read_key, read_headers, store_key, store_headers
 from secure_wave.ai.provider import OpenAICompatible, ProviderSettings, ProviderError, origin, validate_headers
+from gui.folders import open_folder
+from application.wifi_evidence.storage import prepare_root
 from gui.components import Page, Tooltip, detail_dialog, text_dialog, tree
 from secure_wave.infrastructure.processes import dependency_status
 
@@ -29,7 +33,7 @@ HINTS={
 
 class SettingsPage(Page):
     def __init__(self,parent,app):
-        super().__init__(parent,app,"AI Settings")
+        super().__init__(parent,app,"Settings")
         self.button("Save Settings",self.save)
         self.button("Test Connection",self.test)
         self.button("Fetch Models",self.fetch)
@@ -73,10 +77,100 @@ class SettingsPage(Page):
         ttk.Checkbutton(self.advanced,text="The provider permits these custom headers and I authorize sending them to the shown endpoint",variable=self.header_permission).grid(row=11,column=0,columnspan=2,sticky="w",padx=6,pady=5)
         ttk.Label(self.advanced,text="Header values are protected like the API key. Do not copy client identity headers unless the provider explicitly permits your application.",style="Hint.TLabel",wraplength=800).grid(row=12,column=0,columnspan=2,sticky="w",padx=6,pady=4)
         ttk.Button(form,text="Reset saved settings and credentials",command=self.reset).grid(row=11,column=0,columnspan=2,sticky="w",padx=6,pady=12)
+        storage = ttk.LabelFrame(form, text="Assessment Storage Location", padding=10)
+        storage.grid(row=12, column=0, columnspan=2, sticky="ew", pady=(8, 14))
+        self.storage_path = tk.StringVar()
+        ttk.Entry(storage, textvariable=self.storage_path, state="readonly").pack(fill="x", pady=(0, 6))
+        actions = ttk.Frame(storage)
+        actions.pack(fill="x")
+        ttk.Button(actions, text="Browse Folder", command=self.browse_storage).pack(side="left", padx=3)
+        ttk.Button(actions, text="Open Assessment Folder", command=self.open_storage).pack(side="left", padx=3)
+        ttk.Button(actions, text="Restore Default Location", command=self.restore_storage).pack(side="left", padx=3)
+        ttk.Label(storage, text="New assessments use this folder. History also includes previous locations.",
+                  style="Hint.TLabel", wraplength=690).pack(anchor="w", pady=(5, 0))
+        capture_ai = ttk.LabelFrame(form, text="Capture Assessment AI", padding=10)
+        capture_ai.grid(row=13,column=0,columnspan=2,sticky="ew",pady=(0,14))
+        self.capture_ai_status = ttk.Label(capture_ai, style="Hint.TLabel", wraplength=690)
+        self.capture_ai_status.pack(anchor="w")
+        ttk.Button(capture_ai, text="Enable Saved Provider for This Session",
+                   command=self.enable_capture_ai).pack(side="left",padx=(0,6),pady=(7,0))
+        ttk.Button(capture_ai, text="Disable Capture AI",
+                   command=self.disable_capture_ai).pack(side="left",pady=(7,0))
+        self.refresh()
         form.columnconfigure(1,weight=1);self.advanced.columnconfigure(1,weight=1)
         self.values["api_protocol"].trace_add("write",lambda *_:self.protocol_changed())
         self.protocol_changed();self.header_summary()
         self.status.set("Enter the basic fields, save, then test the selected model. Requests are made only after confirmation.")
+
+    def refresh(self):
+        try:
+            self.storage_path.set(str(self.app.assessment_storage.location))
+        except (OSError, ValueError) as exc:
+            self.storage_path.set(f"Storage configuration unavailable · {exc}")
+        self.capture_ai_label()
+
+    def capture_ai_label(self):
+        self.capture_ai_status.configure(text=(
+            "Capture AI is enabled for this session."
+            if is_configured() else "Capture AI is disabled. Assessments still save evidence and AI Input."
+        ))
+
+    def enable_capture_ai(self):
+        if not self.editable():
+            return
+        try:
+            saved = self.app.service.repository.provider_settings()
+            key = read_key("configured-provider")
+            if not saved or not key:
+                raise ValueError("Save provider settings and a key before enabling Capture AI.")
+            config = ProviderSettings(**saved)
+            config.validate()
+            analyzer = CaptureOpenAIAnalyzer(config, key, custom_headers=read_headers())
+            if not text_dialog(self, "Enable Capture AI",
+                               f"Provider · {config.name}\nModel · {config.model}\nEndpoint · {config.endpoint}\n\n"
+                               "Start Assessment will send the reduced AI Input to this provider after saving. "
+                               "Requests may incur charges.", confirm=True):
+                return
+            configure_analyzer(analyzer)
+            self.app.settings_capture_analyzer = analyzer
+            self.capture_ai_label()
+        except Exception as exc:
+            messagebox.showerror("Capture AI", str(exc), parent=self)
+
+    def disable_capture_ai(self):
+        if self.editable():
+            reset_analyzer()
+            self.app.settings_capture_analyzer = None
+            self.capture_ai_label()
+
+    def clear_settings_capture_ai(self):
+        if get_analyzer() is getattr(self.app, "settings_capture_analyzer", None):
+            self.disable_capture_ai()
+
+    def browse_storage(self):
+        if not self.editable():
+            return
+        folder = filedialog.askdirectory(parent=self, title="Choose Assessment storage location")
+        if folder:
+            self.update_storage(lambda: self.app.assessment_storage.select(folder))
+
+    def restore_storage(self):
+        if self.editable():
+            self.update_storage(self.app.assessment_storage.restore_default)
+
+    def update_storage(self, change):
+        try:
+            location = change()
+            self.storage_path.set(str(location))
+            self.status.set("Assessment storage location saved.")
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Assessment storage", str(exc), parent=self)
+
+    def open_storage(self):
+        try:
+            open_folder(prepare_root(self.app.assessment_storage.location))
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Assessment storage", str(exc), parent=self)
 
     def add_field(self,parent,row,name,label,value,choices=None,editable=False):
         ttk.Label(parent,text=label).grid(row=row,column=0,sticky="w",padx=6,pady=5)
@@ -125,6 +219,7 @@ class SettingsPage(Page):
             if self.key.get():storage=store_key("configured-provider",self.key.get(),self.persist.get());self.key.set("")
             header_storage=store_headers(self.headers,self.persist.get())
             self.app.service.repository.save_settings(asdict(config));self.saved_base=config.base_url
+            self.clear_settings_capture_ai()
             self.status.set("Settings saved. Key: "+storage+". Headers: "+header_storage+".")
         except Exception as exc:messagebox.showerror("Settings",str(exc),parent=self)
 
@@ -210,6 +305,7 @@ class SettingsPage(Page):
 
     def reset(self):
         if self.editable() and messagebox.askyesno("Reset","Remove saved provider settings and the app's stored/session credentials?",parent=self):
+            self.clear_settings_capture_ai()
             delete_key("configured-provider");delete_key("configured-provider-headers");self.app.service.repository.reset_provider_settings()
             defaults=asdict(ProviderSettings())
             for k,var in self.values.items():var.set("Chat Completions API" if k=="api_protocol" else str(defaults[k]))

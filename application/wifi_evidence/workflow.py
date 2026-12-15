@@ -9,6 +9,7 @@ from ai_core.input import validate_ai_input
 from collector.live import LiveCapture
 from processing.validate_ai_output import validate_ai_output
 from .service import WifiEvidenceService
+from .storage import AssessmentStorage, create_assessment_folder
 from collector.pipeline import digest, validate
 from knowledge_base.retriever import retrieve_knowledge
 from processing.compact_evidence import build_compact_evidence
@@ -82,9 +83,8 @@ def assess(adapter, ap, cancel, report, *, root=None, duration=30):
     stage("Preparing Capture")
     if adapter["bus"] != "USB" or adapter["id"] != ap.interface_id:
         raise ValueError("Scan again with the selected USB adapter")
-    root = root or Path.home() / ".local/share/secure-wave/assessments"
-    folder = root / uuid4().hex
-    folder.mkdir(mode=0o700, parents=True)
+    root = root if root is not None else AssessmentStorage().location
+    folder = create_assessment_folder(root, ap.ssid, hidden=ap.ssid == "")
     path = folder / "capture.pcapng"
 
     def progress(message):
@@ -111,9 +111,9 @@ def assess(adapter, ap, cancel, report, *, root=None, duration=30):
 def save_import(data, source, *, root=None):
     """Store a private replay bundle for a selected AP from an imported capture."""
     source = Path(source)
-    root = root or Path.home() / ".local/share/secure-wave/assessments"
-    folder = root / uuid4().hex
-    folder.mkdir(mode=0o700, parents=True)
+    root = root if root is not None else AssessmentStorage().location
+    ssid = data["full"]["target_network"]["ssid"]
+    folder = create_assessment_folder(root, ssid.get("value"), hidden=ssid.get("status") == "hidden")
     try:
         with source.open("rb") as stream:
             name = "capture.pcapng" if stream.read(4) == b"\x0a\x0d\x0d\x0a" else "capture.pcap"
@@ -154,6 +154,7 @@ def persist_assessment(data, folder, capture_name, stage, *, auto_analyze=False)
             (folder / name).unlink(missing_ok=True)
         raise
     if status == "AI pending":
+        stage("AI Analysis")
         try:
             status = analyze_saved(folder)
         except Exception:

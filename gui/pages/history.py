@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
+from application.wifi_evidence.library import export_assessment
+from gui.folders import open_folder
 from secure_wave.application.presentation import comparison, local_time, field_label, value_text
 from core.edition_reports import export_report
 from secure_wave.domain.models import AccessPoint
@@ -34,11 +36,20 @@ class ComparisonDialog(tk.Toplevel):
 class HistoryPage(Page):
     def __init__(self,parent,app):
         super().__init__(parent,app,"Assessment History")
-        self.button("Refresh",self.refresh);self.button("View Assessment",self.view)
-        self.button("Compare Selected",self.compare);self.button("Preview Report",self.preview)
-        self.button("Export Report",self.export);self.button("Delete Selected",self.delete)
-        tabs=ttk.Notebook(self);tabs.pack(fill="both",expand=True,padx=12,pady=8)
-        assessments=ttk.Frame(tabs);scans=ttk.Frame(tabs);tabs.add(assessments,text="Assessment History");tabs.add(scans,text="Scan History")
+        self.button("Refresh", self.refresh)
+        tabs = ttk.Notebook(self)
+        tabs.pack(fill="both", expand=True, padx=12, pady=8)
+        captures, assessments, scans = (ttk.Frame(tabs) for _ in range(3))
+        tabs.add(captures, text="Saved Assessments")
+        tabs.add(assessments, text="Legacy Reports")
+        tabs.add(scans, text="Scan History")
+        self.setup_capture_history(captures)
+        legacy_actions = ttk.Frame(assessments)
+        legacy_actions.pack(fill="x", padx=12)
+        for label, action in [("View Report", self.view), ("Compare Selected", self.compare),
+                              ("Preview Report", self.preview), ("Export Report", self.export),
+                              ("Delete Legacy Reports", self.delete)]:
+            ttk.Button(legacy_actions, text=label, command=action).pack(side="left", padx=3)
         options=ttk.Frame(assessments);options.pack(fill="x",padx=12,pady=8)
         ttk.Label(options,text="Search network / BSSID:").pack(side="left")
         self.query=tk.StringVar();ttk.Entry(options,textvariable=self.query,width=30).pack(side="left",padx=6)
@@ -55,8 +66,122 @@ class HistoryPage(Page):
         ttk.Button(bar,text="Compare Scans",command=self.compare_scans).pack(side="left",padx=4)
         ttk.Label(scans,text="Visibility/cache/source differences are not proof of a security incident.",style="Hint.TLabel").pack(anchor="w",padx=12,pady=6)
         self.refresh()
+    def setup_capture_history(self, parent):
+        controls = ttk.Frame(parent)
+        controls.pack(fill="x", padx=12, pady=8)
+        ttk.Label(controls, text="Search Wi-Fi name or ID").pack(side="left")
+        self.capture_query = tk.StringVar()
+        ttk.Entry(controls, textvariable=self.capture_query, width=24).pack(side="left", padx=6)
+        self.capture_filter = tk.StringVar(value="All evidence statuses")
+        filter_box = ttk.Combobox(controls, textvariable=self.capture_filter, state="readonly", width=24,
+                                  values=["All evidence statuses", "EVIDENCE_READY", "PARTIAL_EVIDENCE", "NO_EVIDENCE", "Unknown"])
+        filter_box.pack(side="left", padx=6)
+        filter_box.bind("<<ComboboxSelected>>", lambda event: self.render_captures())
+        self.capture_query.trace_add("write", lambda *_: self.render_captures())
+        actions = ttk.Frame(parent)
+        actions.pack(fill="x", padx=12)
+        for label, action in [("View Assessment", self.view_capture), ("Open Folder", self.open_capture),
+                              ("Export Assessment", self.export_capture), ("Analyze with AI", self.analyze_capture)]:
+            ttk.Button(actions, text=label, command=action).pack(side="left", padx=3)
+        columns = ("Wi-Fi Name", "Assessment Date", "Security Protocol", "Capture Source",
+                   "Frame Count", "Evidence Status", "AI Status", "Risk Level")
+        self.capture_table = tree(parent, columns, [180, 155, 115, 120, 85, 150, 185, 95])
+        self.capture_table.bind("<Double-1>", lambda event: self.view_capture())
+        self.records = []
+        self.capture_rows = {}
+        self.capture_sort = (1, True)
+        for index, col in enumerate(columns):
+            self.capture_table.heading(col, command=lambda i=index: self.sort_captures(i))
+
+    def sort_captures(self, column):
+        self.capture_sort = (column, not self.capture_sort[1] if self.capture_sort[0] == column else False)
+        self.render_captures()
+
+    def render_captures(self):
+        table = self.capture_table
+        selected = table.selection()
+        table.delete(*table.get_children())
+        self.capture_rows = {}
+        query, quality = self.capture_query.get().strip().casefold(), self.capture_filter.get()
+
+        def fields(row):
+            return (row.name.casefold(), row.sort_date, row.protocol.casefold(), row.source.casefold(),
+                    row.frames, row.quality, row.ai_status.casefold(), row.risk)
+
+        column, descending = self.capture_sort
+        for row in sorted(self.records, key=lambda row: fields(row)[column], reverse=descending):
+            if query not in f"{row.name} {row.identity}".casefold():
+                continue
+            if quality != "All evidence statuses" and quality != row.quality:
+                continue
+            key = str(row.folder)
+            self.capture_rows[key] = row
+            table.insert("", "end", iid=key, values=(row.name, local_time(row.date), row.protocol,
+                         row.source.replace("_", " ").title(), row.frames, row.quality,
+                         row.ai_status, row.risk.replace("_", " ").title() or "—"))
+        if selected and selected[0] in self.capture_rows:
+            table.selection_set(selected[0])
+
+    def selected_capture(self):
+        selection = self.capture_table.selection()
+        if not selection:
+            messagebox.showinfo("Select an assessment", "Select an assessment in Saved Assessments.", parent=self)
+            return None
+        return self.capture_rows[selection[0]]
+
+    def view_capture(self):
+        row = self.selected_capture()
+        if row:
+            self.app.latest_assessment = {"folder": row.folder}
+            self.app.show_page("Assessment Results")
+
+    def open_capture(self):
+        row = self.selected_capture()
+        if row:
+            try:
+                open_folder(row.folder)
+            except OSError as exc:
+                messagebox.showerror("Assessment folder", str(exc), parent=self)
+
+    def export_capture(self):
+        row = self.selected_capture()
+        if row and self.editable():
+            folder = filedialog.askdirectory(parent=self, title="Export anonymized JSON only")
+            if folder:
+                self.run(lambda: export_assessment(row.folder, folder),
+                         lambda path: messagebox.showinfo("Anonymized bundle", str(path), parent=self),
+                         stage="Exporting saved assessment")
+
+    def analyze_capture(self):
+        row = self.selected_capture()
+        if not row or not self.editable():
+            return
+        if row.ai_status == "AI analysis completed":
+            self.view_capture()
+            return
+        from ai_core.analyzer import is_configured
+        if not is_configured():
+            messagebox.showinfo("AI Analysis", "AI Model Not Configured", parent=self)
+            return
+        if not messagebox.askyesno("Analyze saved evidence",
+                                    "Send the saved AI Input to the configured analyzer? "
+                                    "An API provider may charge for this request.", parent=self):
+            return
+
+        def complete(result):
+            self.app.latest_assessment = result
+            self.refresh()
+            self.app.show_page("Assessment Results")
+
+        self.run(lambda: self.app.assessment_library.replay(row.folder), complete, stage="AI Analysis")
+
     def refresh(self):
         if not hasattr(self,"table"):return
+        try:
+            self.records, warnings = self.app.assessment_library.records()
+        except (OSError, ValueError) as exc:
+            self.records, warnings = [], [str(exc)]
+        self.render_captures()
         self.table.delete(*self.table.get_children())
         for row in self.app.service.repository.assessments(self.query.get()):
             if self.filter.get()!="All" and not row["overall_result"].startswith(self.filter.get()):continue
@@ -65,7 +190,8 @@ class HistoryPage(Page):
         for scan in self.app.service.repository.scans():
             self.scan_rows[scan["scan_id"]]=scan
             self.scans.insert("","end",iid=scan["scan_id"],values=(local_time(scan["observed_at"]),len(scan["access_points"]),scan["source_tool"],scan["freshness"]))
-        self.status.set("Select one assessment to view or export; Ctrl-select two for comparison. All actions use the selected saved record.")
+        self.status.set(f"{len(self.records)} saved assessments"
+                        + (f" · {len(warnings)} storage or record errors. {warnings[0]}" if warnings else ""))
     def selected_bundle(self):
         ids=self.table.selection()
         if len(ids)!=1:messagebox.showinfo("Select one assessment","Choose exactly one assessment in the Assessment History tab.",parent=self);return None
@@ -74,8 +200,7 @@ class HistoryPage(Page):
         if not self.editable():return
         bundle=self.selected_bundle()
         if bundle:
-            self.app.snapshot,self.app.result=bundle["snapshot"],bundle["result"]
-            self.app.show_page("Security Assessment");page=self.app._pages["Security Assessment"];page.tabs.select(page.overview)
+            self.preview_bundle(bundle)
     def compare(self):
         ids=self.table.selection()
         if len(ids)!=2:messagebox.showinfo("Compare","Select two assessments for the same target BSSID.",parent=self);return
@@ -86,9 +211,17 @@ class HistoryPage(Page):
     def preview(self):
         bundle=self.selected_bundle()
         if bundle:
-            dialog=tk.Toplevel(self);dialog.title("Security Report Preview");dialog.geometry("940x680")
-            view=DocumentView(dialog);view.pack(fill="both",expand=True,padx=12,pady=12);view.set(overview_parts(bundle))
-            ttk.Button(dialog,text="Export This Assessment",command=lambda:self.export_bundle(bundle)).pack(pady=10)
+            self.preview_bundle(bundle)
+
+    def preview_bundle(self, bundle):
+        dialog = tk.Toplevel(self)
+        dialog.title("Legacy Security Report")
+        dialog.geometry("940x680")
+        view = DocumentView(dialog)
+        view.pack(fill="both", expand=True, padx=12, pady=12)
+        view.set(overview_parts(bundle))
+        ttk.Button(dialog, text="Export This Assessment", command=lambda: self.export_bundle(bundle)).pack(pady=10)
+
     def export_bundle(self,bundle):
         path=filedialog.asksaveasfilename(parent=self,title="Export selected assessment",initialfile="wifi-security-report.pdf",defaultextension=".pdf",filetypes=[("PDF Report","*.pdf"),("Technical CSV","*.csv"),("Technical JSON","*.json")])
         if path:self.run(lambda:export_report(bundle,path),lambda _:self.exported(path),stage="Exporting selected assessment")

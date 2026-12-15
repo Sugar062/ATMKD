@@ -1,46 +1,68 @@
-"""Actual database counts and recent assessments, with empty states and no fake chart."""
-from tkinter import ttk
+"""Entry points and read-only summaries of saved wireless assessments."""
+
 import platform
+from tkinter import ttk
+
 from ai_core.analyzer import is_configured
 from collector.reader import tool
-from secure_wave.application.presentation import local_time
 from gui.components import Page, tree
+from secure_wave.application.presentation import local_time
 
 
 class DashboardPage(Page):
-    def __init__(self,parent,app):
-        super().__init__(parent,app,"Secure Wave Analyzer — AI Edition V2")
-        self.button("Scan Wi-Fi",lambda:app.show_page("Wi-Fi Scanner"))
-        self.button("Analyze Network",lambda:app.show_page("Security Assessment"))
-        self.button("View History",lambda:app.show_page("Assessment History"))
-        cards=ttk.Frame(self);cards.pack(fill="x",padx=12,pady=12);self.cards={}
-        labels=["Networks Discovered","Total Assessments","Detected Risk Groups","Need More Information"]
-        for i,label in enumerate(labels):
-            box=ttk.LabelFrame(cards,text=label,padding=14);box.grid(row=0,column=i,sticky="nsew",padx=4)
-            value=ttk.Label(box,text="0",font=("Segoe UI",24,"bold"));value.pack(anchor="w");self.cards[label]=value;cards.columnconfigure(i,weight=1)
-        self.latest=ttk.Label(self,text="",wraplength=950,style="Section.TLabel");self.latest.pack(anchor="w",padx=16,pady=8)
-        self.ai=ttk.Label(self,text="",style="Hint.TLabel",wraplength=950);self.ai.pack(anchor="w",padx=16,pady=6)
-        self.capture=ttk.Label(self,text="",style="Hint.TLabel",wraplength=950);self.capture.pack(anchor="w",padx=16,pady=3)
-        ttk.Label(self,text="Recent Assessments",style="Section.TLabel").pack(anchor="w",padx=16,pady=(14,5))
-        self.recent=tree(self,["Date and Time","Network","Mode","Overall Result","AI Analysis"],[180,200,100,280,160])
-        ttk.Label(self,text="Low / Medium / High indicate detected requirement issues. No Risk Findings Detected and Insufficient Evidence are different outcomes. No result certifies absolute safety.",style="Hint.TLabel",wraplength=960).pack(anchor="w",padx=16,pady=12)
+    def __init__(self, parent, app):
+        super().__init__(parent, app, "Dashboard")
+        self.button("Open Wi-Fi Scanner", lambda: app.show_page("Wi-Fi Scanner"))
+        self.button("Import a Capture", lambda: app.show_page("Import & Capture"))
+        self.button("View Assessment History", lambda: app.show_page("Assessment History"))
+        cards = ttk.Frame(self)
+        cards.pack(fill="x", padx=12, pady=12)
+        self.cards = []
+        for i, label in enumerate(("Networks in Latest Scan", "Saved Assessments", "AI Analyses Available")):
+            box = ttk.LabelFrame(cards, text=label, padding=12)
+            box.grid(row=0, column=i, sticky="nsew", padx=4)
+            cards.columnconfigure(i, weight=1)
+            value = ttk.Label(box, text="0", style="Section.TLabel")
+            value.pack(anchor="w")
+            self.cards.append(value)
+        self.capabilities = ttk.Label(self, style="Hint.TLabel", wraplength=830)
+        self.capabilities.pack(anchor="w", padx=16, pady=8)
+        ttk.Label(self, text="Recent Assessments", style="Section.TLabel").pack(anchor="w", padx=16, pady=(14, 5))
+        self.recent = tree(self, ["Wi-Fi Name", "Assessment Date", "Evidence Status", "AI Status"],
+                           [200, 165, 175, 200])
+        self.recent.bind("<Double-1>", self.open_recent)
+        self.records = {}
         self.refresh()
+
     def refresh(self):
-        repo=self.app.service.repository;stats=repo.dashboard_stats();scans=repo.scans(limit=1);records=repo.assessments(limit=8)
-        values=[len(scans[0]["access_points"]) if scans else 0,stats["total"],stats["issue_groups"],stats["needs_information"]]
-        for label,value in zip(self.cards,values):self.cards[label].configure(text=str(value))
-        self.latest.configure(text="Latest Assessment: "+(records[0]["overall_result"]+" — "+local_time(records[0]["created_at"]) if records else "No assessments yet"))
-        self.ai.configure(text="AI Analyzer: Configured" if is_configured() else "AI Model Not Configured")
+        scans = self.app.service.repository.scans(limit=1)
+        try:
+            records, warnings = self.app.assessment_library.records()
+        except (OSError, ValueError) as exc:
+            records, warnings = [], [str(exc)]
+        values = (len(scans[0]["access_points"]) if scans else 0, len(records),
+                  sum(row.ai_status == "AI analysis completed" for row in records))
+        for label, count in zip(self.cards, values):
+            label.configure(text=str(count))
         try:
             tool("tshark")
-            tshark_status="TShark available"
+            tshark_status = "TShark available"
         except RuntimeError:
-            tshark_status="TShark unavailable — capture import disabled"
-        adapters = getattr(self.app, "linux_adapters", [])
-        adapter_status="Windows Native Wi-Fi API / Netsh scanner" if platform.system()=="Windows" else f"{len(adapters)} adapters detected; refresh in Wi-Fi Scanner"
-        page = self.app._pages.get("Capture Evidence")
-        capture_status = "CAPTURING / PREPARING" if page and page.live.active else getattr(self.app, "capture_status", "IDLE")
-        self.capture.configure(text=f"OS: {platform.system()} · {adapter_status} · {tshark_status} · Capture: {capture_status}")
+            tshark_status = "TShark unavailable"
+        ai_status = "AI Analyzer Configured" if is_configured() else "AI Model Not Configured"
+        self.capabilities.configure(text=f"{platform.system()} · {tshark_status} · {ai_status}")
         self.recent.delete(*self.recent.get_children())
-        for r in records:self.recent.insert("","end",values=(local_time(r["created_at"]),r["ssid"] or "Hidden / manual",r["mode"].title(),r["overall_result"],r["ai_status"]))
-        self.status.set("Actual saved records only. Scan nearby Wi-Fi or create a manual target to begin." if not records else "History includes both observed and reported configuration assessments; review completeness and evidence sources.")
+        self.records = {str(row.folder): row for row in records[:8]}
+        for key, row in self.records.items():
+            self.recent.insert("", "end", iid=key,
+                               values=(row.name, local_time(row.date), row.quality, row.ai_status))
+        if warnings:
+            self.status.set(f"{len(warnings)} storage or record errors. Open Assessment History for details.")
+        else:
+            self.status.set("No saved assessments yet." if not records else "Double-click a saved assessment to view it.")
+
+    def open_recent(self, _event=None):
+        selected = self.recent.selection()
+        if selected:
+            self.app.latest_assessment = {"folder": self.records[selected[0]].folder}
+            self.app.show_page("Assessment Results")
