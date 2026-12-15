@@ -11,6 +11,12 @@ from processing.compact_evidence import build_compact_evidence, json_size_report
 from processing.evidence_quality import evidence_quality
 
 
+def validate_compact(compact):
+    import jsonschema
+    schema = json.loads((Path(__file__).resolve().parents[2] / "contracts/compact_input.schema.json").read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(schema).validate(compact)
+
+
 class WifiEvidenceService:
     def __init__(self, reader=None):
         self.reader = reader
@@ -25,7 +31,7 @@ class WifiEvidenceService:
             raise InterruptedError("Capture import cancelled")
         return assessment, access_points
 
-    def build_evidence(self, assessment, bssid, anonymize_for_sharing=False, knowledge_enabled=True, cancel=None):
+    def build_evidence(self, assessment, bssid, anonymize_for_sharing=False, knowledge_enabled=True, cancel=None, report=lambda stage: None):
         if cancel is not None and cancel.is_set():
             raise InterruptedError("Evidence processing cancelled")
         full = assessment.build(bssid)
@@ -42,7 +48,10 @@ class WifiEvidenceService:
         quality = evidence_quality(full, context.get("target_channel") if context else None)
         full["extensions"]["evidence_quality"] = quality
         validate(full)
+        report("Building Compact Evidence")
         compact = build_compact_evidence(full)
+        validate_compact(compact)
+        report("Retrieving Knowledge")
         knowledge = retrieve_knowledge(compact, enabled=knowledge_enabled)
         shared_full = anonymize(full) if anonymize_for_sharing else None
         if cancel is not None and cancel.is_set():
@@ -53,13 +62,11 @@ class WifiEvidenceService:
         }
 
     def export_bundle(self, full, folder, anonymized=True, knowledge_enabled=True):
-        import jsonschema
         from copy import deepcopy
         shared = anonymize(full) if anonymized else deepcopy(full)
         validate(shared)
         compact = build_compact_evidence(shared)
-        schema = json.loads((Path(__file__).resolve().parents[2] / "contracts/compact_input.schema.json").read_text(encoding="utf-8"))
-        jsonschema.Draft202012Validator(schema).validate(compact)
+        validate_compact(compact)
         knowledge = retrieve_knowledge(compact, enabled=knowledge_enabled)
         context = shared.get("extensions", {}).get("collection", {})
         files = {"full_evidence.json": shared, "compact_evidence.json": compact,

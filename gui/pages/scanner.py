@@ -2,7 +2,8 @@
 from dataclasses import asdict
 import platform
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
+from application.wifi_evidence.workflow import assess
 from secure_wave.collectors.netsh_scanner import scan_netsh
 from secure_wave.normalization.evidence import snapshot_for
 from secure_wave.application.presentation import local_time, value_text
@@ -40,23 +41,31 @@ class WifiNetworksPage(Page):
     def __init__(self,parent,app):
         super().__init__(parent,app,"Wi-Fi Scanner")
         self.linux = platform.system() == "Linux"
+        if self.linux:
+            self.button("Start Assessment", self.start_assessment).configure(style="Accent.TButton")
         self.button("Scan Networks",self.scan)
         self.button("Refresh Adapters" if self.linux else "Netsh Fallback",self.load_adapters if self.linux else self.netsh)
-        self.button("Network Details",self.details);self.button("Select Target for Capture" if self.linux else "Analyze Selected",self.choose)
+        self.button("Network Details",self.details)
+        if not self.linux:
+            self.button("Analyze Selected", self.choose)
         self.interface=tk.StringVar(value="Select adapter" if self.linux else "All interfaces")
         row=ttk.Frame(self);row.pack(fill="x",padx=12,pady=6)
         ttk.Label(row,text="Wi-Fi adapter:").pack(side="left")
         self.interfaces=ttk.Combobox(row,textvariable=self.interface,values=["All interfaces"],state="readonly",width=62);self.interfaces.pack(side="left",padx=8)
-        Tooltip(self.interfaces,"Linux: refresh adapters, inspect USB identity and select explicitly. Capture never selects an internal card." if self.linux else "All interfaces enables Native Wi-Fi with Netsh fallback. A specific adapter uses its Native interface ID.")
+        Tooltip(self.interfaces,"Linux: a single USB adapter is selected automatically. Capture never selects an internal card." if self.linux else "All interfaces enables Native Wi-Fi with Netsh fallback. A specific adapter uses its Native interface ID.")
         self.query=tk.StringVar();ttk.Label(row,text="Search:").pack(side="left",padx=(12,4));ttk.Entry(row,textvariable=self.query,width=24).pack(side="left",fill="x",expand=True)
         self.query.trace_add("write",lambda *_:self.refresh())
         self.table=tree(self,["Network Name","BSSID","Security","Encryption","Signal Strength","Band","Channel","Wi-Fi Standard","Frequency MHz","Authentication / Flags","Last Seen","Data Source"],[170,150,165,110,115,90,70,140,110,220,160,100])
         for column in self.table["columns"]:
             self.table.heading(column, command=lambda c=column: self.sort(c))
         self.table.bind("<Double-1>",lambda e:self.details())
-        ttk.Button(self,text="Cancel Scan",command=self.worker.cancel.set).pack(anchor="w",padx=12,pady=5)
+        actions = ttk.Frame(self)
+        actions.pack(fill="x", padx=12, pady=5)
+        ttk.Button(actions, text="Cancel Operation", command=self.worker.cancel.set).pack(side="left")
         if self.linux:
-            self.button("Adapter Details", self.adapter_details)
+            ttk.Button(actions, text="Adapter Details", command=self.adapter_details).pack(side="left")
+            ttk.Button(actions, text="Advanced Capture", command=self.choose).pack(side="left")
+            self.interfaces.bind("<<ComboboxSelected>>", self.reset_scan)
         self.refresh()
     def sort(self, column):
         rows = self.table.get_children()
@@ -73,10 +82,20 @@ class WifiNetworksPage(Page):
         def loaded(adapters):
             self.app.linux_adapters = adapters
             self.interfaces.configure(values=[a["id"]+" | "+a["bus"]+" | "+a["description"] for a in adapters])
-            self.interface.set("Select adapter")
-            self.app.selected_adapter = None
-            self.status.set(f"{len(adapters)} Wi-Fi adapters. Select the permitted USB adapter explicitly; inspect Adapter Details." if adapters else "No Wi-Fi adapter found. Check USB connection and driver.")
+            self.reset_scan()
+            usb = [i for i, adapter in enumerate(adapters) if adapter["bus"] == "USB"]
+            if len(usb) == 1 and not self.app.closing and not self.worker.cancel.is_set():
+                self.interfaces.current(usb[0])
+                self.scan()
+            else:
+                self.interface.set("Select adapter")
+                self.status.set("Select a permitted USB adapter and scan." if usb else
+                                "No Wi-Fi USB adapter found. Connect one and refresh adapters.")
         self.run(lambda: discover_adapters(self.worker.cancel), loaded, stage="Detecting Linux Wi-Fi adapters")
+    def reset_scan(self, event=None):
+        self.app.selected_adapter = self.app.selected_ap = self.app.scan_result = None
+        self.refresh()
+
     def adapter_details(self):
         ident = self.interface.get().split(" | ", 1)[0]
         adapter = next((a for a in self.app.linux_adapters if a["id"] == ident), None)
@@ -84,12 +103,22 @@ class WifiNetworksPage(Page):
             detail_dialog(self, "Adapter Details", [("Local adapter (not exported)", [(k, str(v)) for k,v in adapter.items()])], raw=adapter)
     def scan(self):
         chosen=self.interface.get();ident=None if chosen=="All interfaces" else chosen.split(" | ",1)[0]
-        self.run(lambda:self.app.service.scan(ident,self.worker.cancel),self.scanned,stage="Scanning nearby Wi-Fi")
+        if self.linux:
+            if not self.editable():
+                return
+            if not any(a["id"] == ident and a["bus"] == "USB" for a in self.app.linux_adapters):
+                self.status.set("Select a Wi-Fi USB adapter.")
+                return
+            self.reset_scan()
+        self.run(lambda:self.app.service.scan(ident,self.worker.cancel),self.scanned,stage="Scanning Networks")
     def netsh(self):
         def collect():
             result=scan_netsh();self.app.service.repository.save_scan(asdict(result));return result
         self.run(collect,self.scanned,stage="Reading Netsh observations (may be cached)")
     def scanned(self,result):
+        if self.linux and result.access_points and result.access_points[0].interface_id != self.interface.get().split(" | ", 1)[0]:
+            self.status.set("Adapter changed. Scan again.")
+            return
         self.app.scan_result=result
         if self.linux:
             self.app.linux_adapters = result.interfaces
@@ -122,3 +151,38 @@ class WifiNetworksPage(Page):
                 self.app.show_page("Capture Evidence")
                 return
             self.app.selected_ap=ap;self.change_snapshot(snapshot_for(ap));self.app.show_page("Security Assessment")
+
+    def start_assessment(self):
+        if not self.editable():
+            return
+        ap = self.selected()
+        adapter = self.app.selected_adapter
+        if not ap or not adapter or adapter["bus"] != "USB" or ap.interface_id != adapter["id"]:
+            self.status.set("Select a permitted AP from a USB scan.")
+            return
+        if not messagebox.askyesno(
+            "Confirm permitted passive capture",
+            f"I have permission to assess {ap.ssid or 'Hidden SSID'} ({ap.bssid}).\n"
+            f"Use disconnected USB {adapter['id']} / {adapter['description']} / {adapter.get('usb_id')} "
+            f"on {ap.metadata.get('frequency_mhz')} MHz for up to 30 seconds?\n"
+            "Only target Beacons will be collected. Keep Internet on the internal adapter.",
+            parent=self,
+        ):
+            return
+        self.app.selected_ap = ap
+        self.app.capture_status = "PREPARING"
+
+        def complete(result):
+            self.app.latest_assessment = result
+            self.app.capture_status = "CAPTURED"
+            self.status.set("AI Input Ready")
+            if not self.app.closing:
+                self.app.show_page("Assessment Results")
+
+        def failed(exc):
+            self.app.capture_status = "CANCELLED" if isinstance(exc, InterruptedError) else "ERROR / NO_EVIDENCE"
+            if not self.app.closing and not isinstance(exc, InterruptedError):
+                messagebox.showerror("Assessment stopped", str(exc), parent=self)
+
+        self.run(lambda: assess(adapter, ap, self.worker.cancel, self.worker.report),
+                 complete, error=failed, stage="Preparing Capture")

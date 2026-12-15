@@ -2,14 +2,14 @@
 
 ## Luồng sử dụng
 
-1. Cắm USB, mở GUI bằng `bash scripts/run_ubuntu.sh`.
-2. Wi-Fi Scanner → Refresh Adapters → chọn adapter → Adapter Details. Xác nhận bus, VID:PID, MAC cục bộ, driver, mode và capability.
-3. Scan Networks (nhấn lại để refresh). Tìm kiếm theo SSID/BSSID, bấm heading để sort, Network Details để xem tất cả metadata.
-4. Chọn AP lab → Select Target for Capture. Capture Evidence hiển thị USB, AP và channel đã chọn.
-5. Chọn 1–300 giây → Start Capture → xác nhận quyền đánh giá và chính xác USB/AP → chọn thư mục riêng tư → xác thực Polkit nếu được hỏi.
-6. Chờ hoặc Stop and Process. Cancel Operation hủy xử lý và giữ file cục bộ để người dùng tự quyết định lưu/xóa. Capture kết thúc và adapter được khôi phục trước khi đọc file.
-7. Đọc Evidence Review, Compact AI JSON, Retrieved Knowledge, Full Evidence. Chọn AP import hoặc target live để build; JSON gồm giá trị chưa biết và references.
-8. Export Assessment Bundle (anonymized) tạo một thư mục assessment riêng biệt, không ghi đè bundle có sẵn. Không gửi raw capture cho AI.
+1. Dùng card tích hợp để duy trì Internet. Cắm USB Wi-Fi đã ngắt kết nối rồi chạy `bash scripts/run_ubuntu.sh`.
+2. Wi-Fi Scanner tự quét khi có đúng một card USB. Nếu có nhiều USB, chọn đúng card rồi nhấn **Scan Networks**. Dùng **Refresh Adapters** sau khi cắm lại USB.
+3. Chọn BSSID được phép, nhấn **Start Assessment**, kiểm tra USB, tần số và xác nhận quyền đánh giá. Xác thực Polkit nếu được hỏi. Luồng chính thu Beacon tối đa 30 giây.
+4. Sau khi khôi phục adapter, ứng dụng tự đọc PCAPNG bằng TShark, tạo bằng chứng, truy xuất Knowledge và kiểm tra schema. **Assessment Results** hiển thị số frame mục tiêu, chất lượng, đặc trưng và dữ liệu chưa xác định.
+5. **Open Output Folder** mở thư mục riêng `~/.local/share/secure-wave/assessments/<uuid>/`. Thư mục chứa `capture.pcapng`, `full_evidence.json`, `compact_evidence.json`, `retrieved_knowledge.json`, `ai_input.json` và `manifest.json`. Chỉ chia sẻ bản ẩn danh từ **Export Assessment Bundle**.
+6. **View AI Input** đọc trực tiếp file đã lưu. Khi chưa có model, kiểm tra ba trạng thái **Evidence Collection Completed**, **AI Input Ready**, **AI Model Not Configured**. Chỉ có `ai_output.json` sau khi inference thành công và đầu ra đạt kiểm tra schema, ID và tham chiếu.
+
+Khi hủy hoặc lỗi thu thập, file capture cục bộ có thể còn lại. Kiểm tra adapter nếu có cảnh báo khôi phục. Trang kết quả giữ lần hoàn thành gần nhất. Để chỉnh thời lượng 1–300 giây hoặc dừng sớm và xử lý, chọn AP rồi dùng **Advanced Capture**. Để nhập file thủ công, mở **Capture Evidence**.
 
 ## Scanner
 
@@ -55,14 +55,13 @@ Knowledge được retrieve bằng Python, không gọi model; tab preview chứ
 
 Bundle gồm `full_evidence.json`, `compact_evidence.json`, `retrieved_knowledge.json`, `manifest.json`. Mặc định GUI luôn ẩn danh; service có tùy chọn `anonymized=False` cho sử dụng cục bộ có chủ đích. Full sharing projection thay SSID/BSSID (kể cả live context), bỏ hash capture và đổi observation time sang tương đối. Compact không chứa SSID/BSSID/raw frames. Manifest giữ assessment ID/schema/time/source/limitations/quality/file list. Không có raw capture, adapter MAC/path, key, mật khẩu, payload hoặc định danh client. Radio/security fingerprints và thời điểm tạo assessment vẫn có thể liên kết; không phải bảo đảm không thể tái nhận diện.
 
-Đầu vào provider giữ nguyên:
+Hàm `application.wifi_evidence.workflow.analyze_saved(folder)` đọc lại thư mục riêng để chạy provider đã cấu hình mà không cần capture lại. Nội dung `ai_input.json` khớp với hai đối số của interface.
 
 ```python
-evidence = build_compact_evidence(full_evidence)
-knowledge = retrieve_knowledge(evidence)
-result = analyzer.analyze(evidence=evidence, knowledge=knowledge)
+payload = json.loads((folder / "ai_input.json").read_text(encoding="utf-8"))
+result = analyzer.analyze(**payload)  # evidence, knowledge
 ```
 
-Chưa cấu hình provider: `AI_NOT_CONFIGURED`; không inference và không kết quả giả. Bundle cho phép thành viên AI thử model trên máy không có card hoặc capture gốc. Không merge `feature/qwen-provider` trong branch này.
+Khi tích hợp provider, lưu prompt thực tế tại nơi tạo yêu cầu gửi model, chỉ lưu nội dung prompt trong thư mục riêng. Không sao chép headers, API key hay thông tin xác thực. Interface hiện tại không cung cấp prompt. Chưa cấu hình provider thì bỏ qua inference. Bundle cho phép thành viên AI thử model trên máy không có card hoặc capture gốc. Không merge `feature/qwen-provider` trong branch này.
 
 Nguồn: [dumpcap manual](https://www.wireshark.org/docs/man-pages/dumpcap.html), [Wireshark encapsulation IDs](https://www.wireshark.org/docs/wsar_html/wtap_8h_source.html), [iw command reference](https://man.cgr.dev/help/usr/bin/iw), [Wireshark privilege separation](https://wiki.wireshark.org/CaptureSetup/CapturePrivileges).

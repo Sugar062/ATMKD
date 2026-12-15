@@ -47,3 +47,11 @@ config.toml
 weights/
 model_cache/
 .cache/
+
+# Private assessment artifacts, including copies made inside the checkout.
+full_evidence.json
+compact_evidence.json
+retrieved_knowledge.json
+ai_input.json
+ai_output.json
+ai_prompt.json

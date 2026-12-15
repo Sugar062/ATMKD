@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import platform
 import tkinter as tk
 from tkinter import ttk
 
 from config.settings import palette, settings
 from gui.pages.dashboard import DashboardPage
+from gui.pages.results import ResultsPage
 from gui.pages.scanner import WifiNetworksPage
 from gui.pages.assessment import AssessmentPage
 from gui.pages.history import HistoryPage
@@ -23,6 +25,7 @@ logger = get_logger(__name__)
 NAV_ITEMS = [
     "Dashboard",
     "Wi-Fi Scanner",
+    *(["Assessment Results"] if platform.system() == "Linux" else []),
     "Capture Evidence",
     "Security Assessment",
     "Local Devices",
@@ -33,6 +36,7 @@ NAV_ITEMS = [
 PAGE_CLASSES = {
     "Dashboard": DashboardPage,
     "Wi-Fi Scanner": WifiNetworksPage,
+    "Assessment Results": ResultsPage,
     "Capture Evidence": CaptureEvidencePage,
     "Security Assessment": AssessmentPage,
     "Local Devices": DevicesPage,
@@ -78,7 +82,13 @@ class MainWindow(tk.Tk):
         self._current_page: str | None = None
 
         self._build_layout()
-        self.show_page("Dashboard")
+        self.latest_assessment = None
+        if platform.system() == "Linux":
+            self.show_page("Wi-Fi Scanner")
+            scanner = self._pages["Wi-Fi Scanner"]
+            self.after_idle(lambda: scanner.load_adapters() if scanner.winfo_exists() else None)
+        else:
+            self.show_page("Dashboard")
         self.protocol("WM_DELETE_WINDOW", self._close)
 
     def _close(self):

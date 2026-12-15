@@ -101,9 +101,11 @@ def test_unified_analyze_saves_once_and_no_unwanted_calls(window,monkeypatch,ai_
         assert window.result["assessment_id"]==original and len(window.service.repository.assessments())==1 and transport.call_count==2
 
 
-def test_six_pages_and_settings_basics(window):
+def test_pages_and_settings_basics(window):
+    import platform
     from gui.main_window import NAV_ITEMS
-    assert len(NAV_ITEMS)==7 and "Capture Evidence" in NAV_ITEMS and "Data Import" not in NAV_ITEMS and "Reports" not in NAV_ITEMS
+    assert ("Assessment Results" in NAV_ITEMS) == (platform.system() == "Linux")
+    assert "Capture Evidence" in NAV_ITEMS and "Data Import" not in NAV_ITEMS and "Reports" not in NAV_ITEMS
     for name in NAV_ITEMS:window.show_page(name);window.update()
     settings=window._pages["Settings"]
     assert not settings.advanced_open
@@ -165,8 +167,8 @@ def test_linux_scanner_capture_evidence_export_flow(window, monkeypatch, tmp_pat
     window.show_page("Wi-Fi Scanner")
     scanner = window._pages["Wi-Fi Scanner"]
     scanner.load_adapters(); pump(window, lambda: not scanner.worker.busy)
-    assert scanner.interface.get() == "Select adapter"
-    scanner.interface.set("wlx123 | USB | Synthetic USB")
+    assert scanner.interface.get() == "wlx123 | USB | Synthetic USB"
+    assert window.selected_adapter == adapter and window.scan_result == result
     scanner.scan(); pump(window, lambda: not scanner.worker.busy)
     scanner.query.set("Mạng"); window.update()
     assert len(scanner.table.get_children()) == 1

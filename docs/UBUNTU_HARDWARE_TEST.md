@@ -10,6 +10,21 @@ Trạng thái ban đầu của tài liệu: **BLOCKED — chưa chạy trên Ubu
 - Thư mục riêng tư ngoài repository, ví dụ `mkdir -m 700 -p "$HOME/secure-wave-lab"`.
 - Không cài Ollama/model, không deauth/inject/crack. Không chạy GUI root.
 
+## Nghiệm thu luồng tự động
+
+Với một USB đã ngắt kết nối, kiểm tra ứng dụng tự quét. Chọn BSSID lab và nhấn Start Assessment. Sau xác nhận, chờ trang kết quả tự mở. Đối chiếu số Beacon với capture, kiểm tra USB về managed và Internet trên card tích hợp. Khi chưa cấu hình AI, kiểm tra đủ sáu file theo [hướng dẫn](LINUX_COLLECTOR_GUIDE.md), không có ai_output.json. Trong thư mục kết quả, chạy lệnh sau để so sánh dữ liệu.
+
+```bash
+python3 - <<'CHECK'
+import json, pathlib
+def read(file):
+    return json.loads(pathlib.Path(file).read_text(encoding="utf-8"))
+assert read("ai_input.json") == dict(evidence=read("compact_evidence.json"), knowledge=read("retrieved_knowledge.json"))
+CHECK
+```
+
+Kiểm tra bundle ẩn danh và thử hủy ở lần chạy thứ hai. Không công bố bằng chứng mới khi hủy.
+
 ## Các bài kiểm thử theo thứ tự
 
 Mỗi mục ghi một kết quả riêng: PASS / FAIL / BLOCKED / NOT TESTED. Khi FAIL, giữ thông báo lỗi, kiểm tra adapter state, dùng Import Capture để tiếp tục demo nếu cần.
@@ -20,10 +35,10 @@ Mỗi mục ghi một kết quả riêng: PASS / FAIL / BLOCKED / NOT TESTED. Kh
 | 2. Xác nhận branch | Bài 1 xong | `git branch --show-current`; `git rev-parse HEAD`; `git status --short` | feature/linux-collector và tree sạch | Branch đúng, lưu hash để đối chiếu handoff | `git fetch origin`; checkout đúng branch; giữ lại thay đổi cá nhân trước khi chuyển |
 | 3. Setup dependency | Desktop user có quyền sudo | `bash scripts/setup_ubuntu.sh`; nếu cần theo UBUNTU_SETUP cấp nhóm wireshark rồi logout/login; `bash scripts/setup_ubuntu.sh --check` | apt/pip/venv/helper và non-root dumpcap sẵn sàng | --check exit 0; Python >=3.11, Tk import được | Đọc lỗi apt/pip/phiên bản; xử lý quyền dumpcap theo setup; không chạy GUI sudo |
 | 4. Nhận USB hệ thống | Setup xong; USB chưa cắm | Cắm TP-Link; khi cần `lsusb`, `iw dev`, `iw phy` | USB 2357:010c và một interface wireless hiện ra | Nhận đúng hardware và driver; không dựa vào tên wlan1 | Đổi cổng USB, kiểm tra driver/kernel log; không cài driver lạ; chuyển Import fallback |
-| 5. Khởi động GUI | Desktop session bình thường | `bash scripts/run_ubuntu.sh` | Dashboard hiện, không có lỗi DLL Windows hoặc thiếu model | GUI phản hồi, OS Linux, AI Model Not Configured | Lưu stack trace/log cục bộ; kiểm tra Python/Tk/venv/DISPLAY |
+| 5. Khởi động GUI | Desktop session bình thường | `bash scripts/run_ubuntu.sh` | Wi-Fi Scanner hiện, không có lỗi DLL Windows hoặc thiếu model | GUI phản hồi, OS Linux, AI Model Not Configured | Lưu stack trace/log cục bộ; kiểm tra Python/Tk/venv/DISPLAY |
 | 6. Adapter detection | USB và internal đều hiện trong iw | Wi-Fi Scanner → Refresh Adapters → chọn USB → Adapter Details | Interface/MAC/vendor/driver/bus/mode/state/bands/channels/monitor capability | USB đúng VID:PID; internal không tự được chọn; 2.4 GHz và monitor capability đúng kết quả iw | So sánh iw/sysfs; thiếu monitor thì BLOCKED hardware, không ép mode hoặc cài driver tự động |
 | 7. Scan Networks | USB managed, NetworkManager đang chạy | Chọn USB → Scan Networks; thử search Unicode, sort Channel/Signal, scan lại | Danh sách BSSID thật, có nguồn nmcli, thời gian đọc, band/frequency/signal/security flags | AP lab hiện; trùng SSID khác BSSID là các dòng riêng; GUI không treo | Kiểm tra nmcli radio/policy, USB range/band; Refresh Adapters; không điền AP giả |
-| 8. Target selection | AP lab trong scan | Chọn đúng BSSID → Network Details → Select Target for Capture | Trang Capture Evidence ghi đúng adapter/AP/channel | Target khớp AP lab và USB đã xác nhận; chưa đổi mode trước Start | Scan lại nếu AP/channel stale; không nhầm AP khác cùng SSID |
+| 8. Target selection | AP lab trong scan | Chọn đúng BSSID → Network Details → Advanced Capture | Trang Capture Evidence ghi đúng adapter/AP/channel | Target khớp AP lab và USB đã xác nhận; chưa đổi mode trước Start | Scan lại nếu AP/channel stale; không nhầm AP khác cùng SSID |
 | 9. Trạng thái/quyền | USB disconnected, không có route; internal có Internet | Chọn 30s → Start → xác nhận quyền/AP/USB → chọn thư mục riêng tư → xác thực Polkit | PREPARING rồi CAPTURING, monitor mode/frequency được xác minh | Chỉ USB đổi mode; internal vẫn online; không cần mở Wireshark | Thiếu quyền: hủy prompt hoặc cấu hình dumpcap; USB connected/routed: disconnect/tắt auto-connect USB, không ngắt internal |
 | 10. Thu thập live | Bài 9 đang CAPTURING | Quan sát elapsed/bytes; chờ 30s hoặc Stop and Process | File PCAPNG cục bộ, tiến độ, quá trình tự kết thúc/restore | GUI phản hồi; thời gian giới hạn; không chỉ lấy file tồn tại làm PASS | File rỗng/sai channel: refresh scan, kiểm tra USB/driver/AP, thử lại; không báo thành công giả |
 | 11. Xác minh frame thật | Có file live | `tshark -n -r /private/path/capture.pcapng -T fields -e frame.encap_type -e wlan.bssid -e wlan.fc.type_subtype`; có thể xem bằng Wireshark nhưng không bắt buộc | Radiotap WTAP 23, BSSID mục tiêu, Beacon subtype 8 | Có >=1 Beacon hợp lệ, không Ethernet/data/auth/EAPOL/client frames; PCAPNG đọc được | Sai link-layer/filter hoặc không target: FAIL live; giữ lỗi cục bộ, không upload file |

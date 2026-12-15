@@ -62,7 +62,7 @@ def main() -> int:
         from gui.main_window import MainWindow
 
         window = MainWindow()
-        logger.info("GUI launched — dashboard displayed")
+        logger.info("GUI launched")
         window.mainloop()
         return 0
 
