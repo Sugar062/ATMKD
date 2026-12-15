@@ -1,10 +1,14 @@
 """Primary Native Wi-Fi collection with an explicit Netsh fallback."""
+import platform
 from secure_wave.collectors.native_wifi import scan_native
 from secure_wave.collectors.netsh_scanner import scan_netsh
 from secure_wave.domain.models import ScanResult
 
 
 def scan_networks(interface_id=None, cancel=None) -> ScanResult:
+    if platform.system() == "Linux":
+        from collector.linux import scan
+        return scan(interface_id, cancel)
     try:
         result = scan_native(interface_id, cancel=cancel)
         if result.access_points:

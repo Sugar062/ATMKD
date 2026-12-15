@@ -1,5 +1,23 @@
 # Hướng dẫn tích hợp AI
 
+## Collector Linux handoff
+
+Branch `feature/linux-collector` giữ nguyên cả ba schema 1.0.0 và `AIAnalyzer.analyze(evidence, knowledge)`; không merge hoặc sửa `feature/qwen-provider`. Cài/chạy Ubuntu theo [Ubuntu Setup](UBUNTU_SETUP.md). Không cần model cho scanner/capture/import/review/export.
+
+Nhận bundle từ Export Assessment Bundle: `full_evidence.json`, `compact_evidence.json`, `retrieved_knowledge.json`, `manifest.json`. Model chỉ nhận Compact + Knowledge, không raw PCAPNG. Kiểm tra manifest quality/limitations trước inference; PARTIAL_EVIDENCE không phải nhãn rủi ro. Live source nằm trong Full `extensions.collection.source` và manifest; `assessment_mode=import_capture` giữ nguyên theo enum của schema hiện tại vì file live cũng được đọc qua cùng parser. Không đổi enum tùy tiện khi tích hợp.
+
+```python
+import json
+from pathlib import Path
+
+bundle = Path("/path/to/assessment_bundle")
+evidence = json.loads((bundle / "compact_evidence.json").read_text(encoding="utf-8"))
+knowledge = json.loads((bundle / "retrieved_knowledge.json").read_text(encoding="utf-8"))
+result = analyzer.analyze(evidence=evidence, knowledge=knowledge)
+```
+
+Provider chưa đăng ký vẫn trả AI_NOT_CONFIGURED. Chỉ tích hợp provider sau hardware acceptance; output cần validate schema và evidence/knowledge references như hướng dẫn hiện có. Các chỉ dẫn Windows phía dưới là tài liệu phiên bản trước.
+
 Tài liệu dành cho thành viên tích hợp Qwen VL 2B vào ứng dụng Secure Wave Analyzer hiện có. Branch bàn giao là main. Các contract dùng phiên bản 1.0.0.
 
 ## Lấy branch và chạy ứng dụng

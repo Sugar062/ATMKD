@@ -68,6 +68,10 @@ class MainWindow(tk.Tk):
         self.service = AnalyzerService(EditionRepository(settings.db_path))
         self.scan_result = self.snapshot = self.result = self.ai_analysis = self.selected_ap = None
         self.job_owner = None
+        self.linux_adapters = []
+        self.selected_adapter = None
+        self.capture_status = "IDLE"
+        self.closing = False
 
         self._pages: dict[str, tk.Frame] = {}
         self._nav_buttons: dict[str, tk.Button] = {}
@@ -78,12 +82,24 @@ class MainWindow(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._close)
 
     def _close(self):
+        if self.closing:
+            return
         if self.job_owner:
             from tkinter import messagebox
             if not messagebox.askyesno("Operation in progress", "Close the application? The current operation may not finish. An AI request already sent may still be billed.", parent=self):
                 return
             self.job_owner.worker.cancel.set()
-        self.destroy()
+            self.closing = True
+            self.title("Secure Wave Analyzer — cancelling and restoring adapter...")
+            self._wait_for_close()
+        else:
+            self.destroy()
+
+    def _wait_for_close(self):
+        if self.job_owner:
+            self.after(100, self._wait_for_close)
+        else:
+            self.destroy()
 
     # -- layout ------------------------------------------------------------------
     def _build_layout(self) -> None:

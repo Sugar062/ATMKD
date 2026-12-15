@@ -36,8 +36,11 @@ class DashboardPage(Page):
             tshark_status="TShark available"
         except RuntimeError:
             tshark_status="TShark unavailable — capture import disabled"
-        adapter_status="Windows Native Wi-Fi API / Netsh scanner" if platform.system()=="Windows" else f"{platform.system()} scanner availability depends on installed system tools"
-        self.capture.configure(text=f"{adapter_status} · {tshark_status}")
+        adapters = getattr(self.app, "linux_adapters", [])
+        adapter_status="Windows Native Wi-Fi API / Netsh scanner" if platform.system()=="Windows" else f"{len(adapters)} adapters detected; refresh in Wi-Fi Scanner"
+        page = self.app._pages.get("Capture Evidence")
+        capture_status = "CAPTURING / PREPARING" if page and page.live.active else getattr(self.app, "capture_status", "IDLE")
+        self.capture.configure(text=f"OS: {platform.system()} · {adapter_status} · {tshark_status} · Capture: {capture_status}")
         self.recent.delete(*self.recent.get_children())
         for r in records:self.recent.insert("","end",values=(local_time(r["created_at"]),r["ssid"] or "Hidden / manual",r["mode"].title(),r["overall_result"],r["ai_status"]))
         self.status.set("Actual saved records only. Scan nearby Wi-Fi or create a manual target to begin." if not records else "History includes both observed and reported configuration assessments; review completeness and evidence sources.")

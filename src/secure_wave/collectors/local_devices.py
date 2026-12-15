@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import platform
 import uuid
 import xml.etree.ElementTree as ET
 
@@ -20,6 +21,8 @@ def _inventory(rows, interface):
 
 
 def connected_context() -> dict:
+    if platform.system() != "Windows":
+        raise RuntimeError("Local device inventory currently supports Windows only; Linux Wi-Fi scanning and passive Capture Evidence remain available.")
     from secure_wave.collectors.native_wifi import current_connection
     connection = current_connection()
     if not connection:

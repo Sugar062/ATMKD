@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-BASE = ['frame.number','frame.time_epoch','frame.cap_len','frame.len','wlan.bssid',
+BASE = ['frame.number','frame.time_epoch','frame.cap_len','frame.len','frame.encap_type','wlan.bssid',
         'wlan.ssid','wlan.fc.type','wlan.fc.subtype','wlan.fc.type_subtype',
         'wlan.fc.protected','wlan.fc.retry','radiotap.channel.freq',
         'radiotap.dbm_antsignal','wlan_radio.frequency','wlan_radio.channel',
@@ -38,7 +38,8 @@ def tool(name):
 
 def execute(args, cancel=None, timeout=120):
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        proc = subprocess.Popen(args, stdout=out, stderr=err)
+        proc = subprocess.Popen(args, stdout=out, stderr=err,
+                                env={**os.environ, 'LC_ALL': 'C.UTF-8'} if os.name != 'nt' else None)
         start = time.monotonic()
         try:
             while proc.poll() is None:
@@ -69,7 +70,7 @@ class PcapReader:
             self.available.add('_ws.malformed')
         self.selected = [f for f in BASE + ['_ws.malformed'] if f in self.available]
         self.unsupported = sorted(set(BASE)-self.available)
-        if not {'frame.number','frame.time_epoch','wlan.fc.type_subtype','wlan.bssid'} <= self.available:
+        if not {'frame.number','frame.time_epoch','frame.encap_type','wlan.fc.type_subtype','wlan.bssid'} <= self.available:
             raise RuntimeError('TShark lacks required IEEE 802.11 fields')
 
     def read(self, path, cancel=None):
@@ -82,4 +83,11 @@ class PcapReader:
         args = [self.path,'-n','-r',str(path),'-T','json']
         for field in self.selected: args += ['-e',field]
         packets = json.loads(execute(args,cancel))
-        return [p['_source']['layers'] for p in packets]
+        rows = [p['_source']['layers'] for p in packets]
+        encapsulations = {int(value, 0) for row in rows for value in row.get('frame.encap_type', [])}
+        # TShark uses WTAP_ENCAP values, not libpcap DLT numbers.
+        if not rows:
+            raise ValueError('Empty capture: NO_EVIDENCE; check adapter, target channel and duration')
+        if not encapsulations or not encapsulations <= {20, 21, 22, 23, 24, 126}:
+            raise ValueError('Capture link-layer is not raw IEEE 802.11; Ethernet is not Wi-Fi frame evidence')
+        return rows

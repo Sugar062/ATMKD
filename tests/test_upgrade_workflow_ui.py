@@ -148,3 +148,60 @@ def test_comparison_shows_configuration_changes_even_with_same_status():
     b,rb=evaluate("WPA2-Personal",mode="advanced",password_min_length=16)
     data=comparison({"snapshot":a,"result":ra},{"snapshot":b,"result":rb})
     assert any(row["check"]=="Declared minimum passphrase length" and row["change"]=="Configuration Changes" for row in data["rows"])
+
+
+def test_linux_scanner_capture_evidence_export_flow(window, monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from collector.linux import parse_scan
+    from application.wifi_evidence.service import WifiEvidenceService
+    from tests.test_linux_collector import SCAN
+    from tests.wifi_evidence.fixtures import synthetic_row
+    monkeypatch.setattr("gui.pages.scanner.platform.system", lambda: "Linux")
+    adapter = {"id": "wlx123", "bus": "USB", "description": "Synthetic USB", "usb_id": "2357:010c"}
+    monkeypatch.setattr("collector.linux.discover_adapters", lambda cancel=None: [adapter])
+    result = parse_scan(SCAN, "wlx123"); result.interfaces = [adapter]
+    monkeypatch.setattr("collector.linux.scan", lambda ident, cancel: result)
+    window.selected_ap = window.selected_adapter = None
+    window.show_page("Wi-Fi Scanner")
+    scanner = window._pages["Wi-Fi Scanner"]
+    scanner.load_adapters(); pump(window, lambda: not scanner.worker.busy)
+    assert scanner.interface.get() == "Select adapter"
+    scanner.interface.set("wlx123 | USB | Synthetic USB")
+    scanner.scan(); pump(window, lambda: not scanner.worker.busy)
+    scanner.query.set("Mạng"); window.update()
+    assert len(scanner.table.get_children()) == 1
+    scanner.sort("Channel")
+    scanner.table.selection_set(scanner.table.get_children()[0]); scanner.choose()
+    capture = window._pages["Capture Evidence"]
+    assert "2357:010c" in capture.live_target.get()
+    row = synthetic_row(); row["wlan.fixed.beacon"] = ["100"]
+    reader = SimpleNamespace(read=lambda *args, **kwargs: [row], version="synthetic", unsupported=[])
+    capture.service = WifiEvidenceService(reader)
+    def collect(adapter, target, duration, path, cancel, report):
+        path.write_bytes(b"synthetic test only")
+    monkeypatch.setattr(capture.live, "run", collect)
+    monkeypatch.setattr("gui.pages.capture_evidence.messagebox.askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr("gui.pages.capture_evidence.filedialog.askdirectory", lambda **kw: str(tmp_path))
+    capture.start_live()
+    pump(window, lambda: capture.compact is not None and not capture.worker.busy)
+    assert capture.quality["status"] == "EVIDENCE_READY"
+    assert capture.full_evidence["extensions"]["collection"]["source"] == "live_capture"
+    capture.run_ai(); pump(window, lambda: not capture.worker.busy)
+    assert "AI_NOT_CONFIGURED" in capture.views["Evidence Review"].get("1.0", "end")
+    capture.export_bundle(); pump(window, lambda: not capture.worker.busy)
+    assert (tmp_path / capture.full_evidence["assessment_id"] / "manifest.json").exists()
+
+
+def test_close_waits_for_worker_cleanup(window, monkeypatch):
+    owner = Mock(); window.job_owner = owner; window.closing = False
+    monkeypatch.setattr("tkinter.messagebox.askyesno", lambda *args, **kwargs: True)
+    scheduled, destroyed = [], []
+    monkeypatch.setattr(window, "after", lambda delay, call: scheduled.append(call))
+    monkeypatch.setattr(window, "destroy", lambda: destroyed.append(True))
+    window._close()
+    owner.worker.cancel.set.assert_called_once()
+    assert scheduled and not destroyed
+    window.job_owner = None
+    scheduled.pop()()
+    assert destroyed
+    window.closing = False

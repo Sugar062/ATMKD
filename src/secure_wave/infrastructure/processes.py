@@ -43,6 +43,8 @@ def tool_path(name: str) -> str | None:
     found = shutil.which(name)
     if found:
         return found
+    if os.name != "nt":
+        return None
     folders = {"tshark": "Wireshark", "nmap": "Nmap"}
     for env in ("ProgramFiles", "ProgramFiles(x86)"):
         candidate = Path(os.environ.get(env, "C:/Program Files"), folders[name], name + ".exe")

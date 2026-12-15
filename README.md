@@ -1,5 +1,29 @@
 # Secure Wave Analyzer AI
 
+## Ubuntu Linux native — Collector branch
+
+Nền tảng triển khai chính: **Ubuntu 24.04 LTS máy thật**. Branch `feature/linux-collector` bổ sung nhận diện USB Wi-Fi, scanner NetworkManager, chọn AP, monitor lease có khôi phục adapter, live capture Beacon thụ động và export assessment bundle. Import PCAP/PCAPNG và pipeline Full Evidence → Compact JSON → Knowledge Retrieval được dùng chung. Không cần model AI để sử dụng Collector.
+
+```bash
+git clone --branch feature/linux-collector https://github.com/Sugar062/ATMKD.git
+cd ATMKD
+bash scripts/setup_ubuntu.sh
+bash scripts/run_ubuntu.sh
+```
+
+GUI chạy bằng user thường; quyền dumpcap được cấu hình một lần, đổi mode/kênh USB qua helper root-owned có Polkit authorization. Không tự đổi card tích hợp, cài driver/kernel, Ollama hoặc model. Live chỉ Beacon mục tiêu, tối đa 300 giây; không payload/client authentication/injection/deauth.
+
+**Chưa nghiệm thu live hardware Ubuntu**: test mock và regression capture không thay thế kiểm thử driver/card thật. Chưa merge main hoặc branch `feature/qwen-provider`.
+
+- [Ubuntu Setup](docs/UBUNTU_SETUP.md)
+- [Hardware Acceptance Test](docs/UBUNTU_HARDWARE_TEST.md)
+- [Linux Collector Guide](docs/LINUX_COLLECTOR_GUIDE.md)
+- [Security Assessment Methodology](docs/SECURITY_ASSESSMENT_METHODOLOGY.md)
+- [Linux Compatibility Audit](docs/LINUX_COMPATIBILITY_AUDIT.md)
+- [Test Report](docs/TEST_REPORT.md) / [Project Status](docs/PROJECT_STATUS.md)
+
+Các hướng dẫn Windows bên dưới được giữ để tương thích phiên bản trước; Ubuntu là hướng phát triển chính của Collector hiện tại.
+
 Ứng dụng desktop Tkinter để quét Wi-Fi trên Windows, giữ luồng Security Rules hiện tại và phân tích bằng chứng thụ động từ PCAP/PCAPNG. Capture Evidence được tích hợp trong cùng ứng dụng. Ứng dụng tạo Full Evidence 1.0.0, Compact Evidence và Knowledge Context để chuyển cho AI Analyzer.
 
 Chưa có model AI trong repository. Khi chưa cấu hình provider, Dashboard và trang Capture Evidence hiển thị AI Model Not Configured, không tạo kết quả giả.

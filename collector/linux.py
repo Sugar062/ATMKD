@@ -1,0 +1,126 @@
+"""Linux discovery and preliminary NetworkManager observations; no risk scoring."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from collector.reader import execute, tool
+
+
+def interfaces(output):
+    result = []
+    phy = None
+    for line in output.splitlines():
+        if match := re.match(r"phy#(\d+)", line.strip()):
+            phy = "phy" + match[1]
+        elif match := re.match(r"Interface (\S+)", line.strip()):
+            result.append({"id": match[1], "phy": phy})
+        elif result and (match := re.match(r"(addr|type) (\S+)", line.strip())):
+            result[-1][{"addr": "mac", "type": "mode"}[match[1]]] = match[2]
+    return result
+
+
+def phy_info(output):
+    channels = []
+    modes = []
+    in_modes = False
+    for line in output.splitlines():
+        text = line.strip()
+        if text == "Supported interface modes:":
+            in_modes = True
+        elif in_modes:
+            if text.startswith("* "):
+                modes.append(text[2:])
+            else:
+                in_modes = False
+        match = re.search(r"\* (\d+) MHz \[(\d+)\](.*)", text)
+        if match and "disabled" not in match[3]:
+            channels.append({"frequency_mhz": int(match[1]), "channel": int(match[2]),
+                             "restrictions": match[3].strip()})
+    from collector.normalization import band
+    return {"monitor_supported": "monitor" in modes, "channels": channels,
+            "bands": sorted({band(c["frequency_mhz"]) for c in channels} - {None})}
+
+
+def read_text(path):
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else "Unknown"
+
+
+def adapter_details(item, root=Path("/sys/class/net")):
+    path = root / item["id"]
+    device = (path / "device").resolve()
+    usb = next((p for p in (device, *device.parents) if (p / "idVendor").is_file()), None)
+    driver = (device / "driver").resolve().name if (device / "driver").exists() else "Unknown"
+    vendor = read_text(usb / "manufacturer") if usb else read_text(device / "vendor")
+    name = read_text(usb / "product") if usb else driver
+    return {**item, "description": name, "bus": "USB" if usb else "Internal",
+            "vendor": vendor, "driver": driver, "state": read_text(path / "operstate"),
+            "usb_id": (read_text(usb / "idVendor") + ":" + read_text(usb / "idProduct")) if usb else None,
+            "device_path": str(device)}
+
+
+def discover_adapters(cancel=None):
+    adapters = interfaces(execute([tool("iw"), "dev"], cancel))
+    result = []
+    for item in adapters:
+        details = adapter_details(item)
+        details.update(phy_info(execute([tool("iw"), "phy", item["phy"], "info"], cancel)))
+        result.append(details)
+    return result
+
+
+def split_nmcli(line):
+    fields, value, escaped = [], "", False
+    for char in line:
+        if escaped:
+            value += char
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == ":":
+            fields.append(value)
+            value = ""
+        else:
+            value += char
+    if escaped:
+        value += "\\"
+    return fields + [value]
+
+
+def parse_scan(output, interface):
+    from secure_wave.domain.models import AccessPoint, ScanResult
+    from collector.normalization import band
+    aps = {}
+    for line in output.splitlines():
+        if not line:
+            continue
+        parts = split_nmcli(line)
+        if len(parts) != 8:
+            raise ValueError("Unexpected nmcli fields; cannot safely parse scan")
+        ssid, bssid, channel, frequency, signal, security, wpa, rsn = parts
+        if not re.fullmatch(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", bssid):
+            raise ValueError("Invalid BSSID in nmcli scan")
+        frequency = int(frequency.split()[0]) if frequency and frequency != "--" else None
+        ap = AccessPoint(ssid, bssid.lower(), interface, "nmcli",
+                         security={"protocol": security or "Unknown"},
+                         metadata={"channel": int(channel) if channel.isdigit() else None,
+                                   "frequency_mhz": frequency, "band": band(frequency),
+                                   "signal_percent": int(signal) if signal.isdigit() else None,
+                                   "authentication_summary": f"WPA flags: {wpa or 'Unknown'}; RSN flags: {rsn or 'Unknown'}",
+                                   "encryption_summary": "Unknown (inspect WPA/RSN flags in details)"},
+                         warnings=["Preliminary scan summary; verify security suites in captured advertisements."])
+        aps[ap.bssid] = ap
+    return ScanResult(access_points=list(aps.values()), source_tool="nmcli", freshness="rescan requested",
+                      warnings=["Scan summaries are not security assessments or frame evidence."])
+
+
+def scan(interface, cancel=None):
+    adapters = discover_adapters(cancel)
+    if interface not in {a["id"] for a in adapters}:
+        raise ValueError("Select an available Wi-Fi adapter explicitly")
+    output = execute([tool("nmcli"), "--terse", "--escape", "yes", "--fields",
+                      "SSID,BSSID,CHAN,FREQ,SIGNAL,SECURITY,WPA-FLAGS,RSN-FLAGS", "device", "wifi", "list",
+                      "ifname", interface, "--rescan", "yes"], cancel, timeout=45)
+    result = parse_scan(output, interface)
+    result.interfaces = adapters
+    return result

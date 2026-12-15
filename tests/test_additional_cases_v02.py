@@ -73,6 +73,7 @@ def test_observation_only_does_not_establish_assessable_security():
 
 
 def test_fallback_missing_tools_and_cancel(monkeypatch):
+    monkeypatch.setattr("secure_wave.collectors.scanner.platform.system", lambda: "Windows")
     monkeypatch.setattr("secure_wave.collectors.scanner.scan_native", Mock(side_effect=OSError("unsupported adapter")))
     monkeypatch.setattr("secure_wave.collectors.scanner.scan_netsh", Mock(return_value=ScanResult(source_tool="Netsh")))
     assert scan_networks().source_tool == "Netsh"

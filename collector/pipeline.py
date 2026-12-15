@@ -117,6 +117,9 @@ def anonymize(data):
     result['target_network']['bssid']='02:00:00:00:00:01'
     safe_ssid={'status':'redacted','value':'Target AP','hex':None}
     result['target_network']['ssid']=safe_ssid.copy()
+    collection = result.get('extensions', {}).get('collection')
+    if collection:
+        collection['target_bssid'] = '02:00:00:00:00:01'
     for v in result['advertised_security']:
         v['features']['ssid']['value']=safe_ssid.copy()
     origin=result['capture_metadata']['start_epoch']
