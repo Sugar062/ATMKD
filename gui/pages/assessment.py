@@ -289,6 +289,12 @@ class ImportDialog(tk.Toplevel):
     def select_file(self):
         path=filedialog.askopenfilename(parent=self,filetypes=[("Metadata / capture","*.csv *.json *.pcap *.pcapng")])
         if not path:return
+        if path.lower().endswith((".pcap", ".pcapng")):
+            app = self.page.app
+            self.destroy()
+            app.show_page("Capture Evidence")
+            app._pages["Capture Evidence"].open_capture(path)
+            return
         mapping=None
         if path.lower().endswith(".csv") and messagebox.askyesno("CSV mapping","Use custom column names? Choose No for the documented five-column format.",parent=self):
             mapping={}

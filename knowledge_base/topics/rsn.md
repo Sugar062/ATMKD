@@ -1,14 +1,16 @@
 # wifi.rsn
 
-Knowledge ID: wifi.rsn
+**Technical concept.** The RSN element advertises cipher, AKM and capabilities.
 
-## Technical context
+**Security significance and limits.** Selectors use both an OUI and suite type; grouping fields preserves context.
 
-RSN information elements advertise robust-security network parameters including suite selectors and capability bits. Interpret each observed field according to its status. An absent or undisected field is unknown, not false. Preserve advertised variants and report contradictions as observations without inferring cause.
+**Applicability and minimum evidence.** Require decoded RSN fields and keep group, pairwise and group-management distinct.
+
+**Supported conclusion.** Report decoded values and disagreements by variant.
+
+**Unsupported inference.** Do not turn unsupported, malformed or absent fields into false or assume security defaults.
 
 ## Sources
 
-- [IEEE-80211](https://standards.ieee.org/standard/802_11-2024.html)
-- [NIST-97](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf)
-
-Source versions and dates are not asserted here beyond the referenced edition/title in the repository source catalog.
+- [IEEE 802.11](https://standards.ieee.org/ieee/802.11/10548/) · 802.11-2024 · RSN element and robust management frame protection; clause numbering not independently verified · published base standard
+- [Wi-Fi Alliance WPA3 Specification](https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf) · 4.0 (2026-10-21) · §§2.2–2.5, 3.2–3.5, 6.1 and 15 · published specification; verified publisher PDF

@@ -1,14 +1,16 @@
 # wifi.pmf
 
-Knowledge ID: wifi.pmf
+**Technical concept.** MFPC indicates capability and MFPR requirement in advertised RSN capabilities.
 
-## Technical context
+**Security significance and limits.** PMF covers selected robust management frames. Optional PMF leaves applicability dependent on profile and peer.
 
-Protected Management Frames (PMF, IEEE 802.11w) protects selected robust management frames. MFPC indicates PMF capability and MFPR indicates PMF requirement in advertised RSN capabilities. MFPR=false does not imply MFPC=false. An advertisement cannot prove client negotiation or that an attack occurred.
+**Applicability and minimum evidence.** Use at least one decoded bit; require both and the effective profile for a profile comparison. WPA3 v4.0 §§2.2–2.5 and 15 cover distinct and override cases.
+
+**Supported conclusion.** Describe known bits, including false, separately from unsupported or absent values.
+
+**Unsupported inference.** Do not infer client PMF usage, protection of all management traffic or an attack.
 
 ## Sources
 
-- [IEEE-80211](https://standards.ieee.org/standard/802_11-2024.html)
-- [WFA-WPA3-V4](https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf)
-
-Source versions and dates are not asserted here beyond the referenced edition/title in the repository source catalog.
+- [IEEE 802.11](https://standards.ieee.org/ieee/802.11/10548/) · 802.11-2024 · RSN element and robust management frame protection; clause numbering not independently verified · published base standard
+- [Wi-Fi Alliance WPA3 Specification](https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf) · 4.0 (2026-10-21) · §§2.2–2.5, 3.2–3.5, 6.1 and 15 · published specification; verified publisher PDF

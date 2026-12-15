@@ -10,7 +10,9 @@ from pathlib import Path
 
 from copy import deepcopy
 from ai_core.analyzer import get_analyzer, is_configured
+from ai_core.input import validate_ai_input
 from application.wifi_evidence.service import WifiEvidenceService
+from application.wifi_evidence.workflow import save_import
 from collector.pipeline import anonymize
 from collector.live import LiveCapture
 from gui.components import Page
@@ -29,6 +31,7 @@ class CaptureEvidencePage(Page):
         self.full_evidence = None
         self.compact = None
         self.knowledge = []
+        self.built = None
         self.capture_path = None
         self.live = LiveCapture()
         self.quality = None
@@ -36,6 +39,7 @@ class CaptureEvidencePage(Page):
         self.button("Import PCAP / PCAPNG", self.import_capture)
         self.button("Build Evidence", self.build_selected)
         self.button("Run AI Analysis", self.run_ai)
+        self.button("Save Assessment", self.save_assessment)
         self.button("Export Anonymized Full JSON", self.export_evidence)
         ttk.Checkbutton(self.bar, text="Retrieve Knowledge", variable=self.knowledge_enabled).pack(side="left", padx=8)
         ttk.Button(self, text="Export Assessment Bundle (anonymized)", command=self.export_bundle).pack(anchor="w", padx=12, pady=3)
@@ -155,6 +159,7 @@ class CaptureEvidencePage(Page):
     def _clear_evidence(self):
         self.assessment = self.full_evidence = self.compact = self.quality = None
         self.knowledge = []
+        self.built = None
         self.networks.delete(*self.networks.get_children())
         for label in self.views:
             self._set_view(label, "")
@@ -175,6 +180,9 @@ class CaptureEvidencePage(Page):
         )
         if not path:
             return
+        self.open_capture(path)
+
+    def open_capture(self, path):
         self.capture_path = path
         self._clear_evidence()
         self.run(lambda: self.service.inspect_capture(path, cancel=self.worker.cancel), self._capture_loaded,
@@ -205,6 +213,7 @@ class CaptureEvidencePage(Page):
         )
 
     def _evidence_built(self, result):
+        self.built = result
         self.full_evidence = result["full"]
         self.compact = result["compact"]
         self.knowledge = result["knowledge"]
@@ -235,14 +244,25 @@ class CaptureEvidencePage(Page):
             + ("AI configured." if is_configured() else "AI Model Not Configured")
         )
 
+    def save_assessment(self):
+        if not self.built or not self.capture_path:
+            messagebox.showinfo("Evidence required", "Build evidence for an AP first.", parent=self)
+            return
+        data, source = self.built, self.capture_path
+        self.run(lambda: save_import(data, source),
+                 lambda saved: self.status.set(f"AI input saved to {saved['folder']}"),
+                 stage="Saving private assessment")
+
     def run_ai(self):
         if not self.compact:
             messagebox.showinfo("Evidence required", "Import a capture and build evidence first.", parent=self)
             return
 
         def call():
-            result = get_analyzer().analyze(evidence=deepcopy(self.compact), knowledge=deepcopy(self.knowledge))
-            validate_ai_output(result, self.compact, self.knowledge)
+            payload = dict(evidence=deepcopy(self.compact), knowledge=deepcopy(self.knowledge))
+            validate_ai_input(payload, require_context=True)
+            result = get_analyzer().analyze(**payload)
+            validate_ai_output(result, **payload)
             return result
 
         self.run(call, self._analysis_ready, stage="Calling configured AI analyzer")

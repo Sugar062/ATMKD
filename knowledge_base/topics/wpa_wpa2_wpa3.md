@@ -1,14 +1,16 @@
 # wifi.protocol
 
-Knowledge ID: wifi.protocol
+**Technical concept.** WPA and RSN are families of advertised security parameters.
 
-## Technical context
+**Security significance and limits.** Suite composition matters; an IE name alone does not identify a certification profile.
 
-WPA/RSN protocol labels come from advertised information elements. A beacon describes an AP's offered configuration and does not establish which protocol a client negotiated or whether implementation firmware is current. WPA3 Personal uses SAE; transition deployments may advertise both SAE and PSK. Assess the complete suite and observation context without treating an advertised label as a security verdict.
+**Applicability and minimum evidence.** Use decoded WPA/RSN version or selectors from one advertisement variant.
+
+**Supported conclusion.** Describe the advertised family and candidate modes.
+
+**Unsupported inference.** Do not infer certification, negotiated security or a risk rating from a label.
 
 ## Sources
 
-- [WFA-WPA3-V4](https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf)
-- [IEEE-80211](https://standards.ieee.org/standard/802_11-2024.html)
-
-Source versions and dates are not asserted here beyond the referenced edition/title in the repository source catalog.
+- [IEEE 802.11](https://standards.ieee.org/ieee/802.11/10548/) · 802.11-2024 · RSN element and robust management frame protection; clause numbering not independently verified · published base standard
+- [Wi-Fi Alliance WPA3 Specification](https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf) · 4.0 (2026-10-21) · §§2.2–2.5, 3.2–3.5, 6.1 and 15 · published specification; verified publisher PDF

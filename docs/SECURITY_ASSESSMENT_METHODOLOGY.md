@@ -23,6 +23,19 @@ Full Evidence có source ID, capture fingerprint cục bộ, frame ranges và th
 
 Import có thể bao gồm Probe Response, authentication/association metadata nếu người dùng có quyền xử lý; các event đó không tự chứng minh negotiated security. Live chỉ Beacon để giảm thu thập định danh client và thông tin xác thực. Snapshot 4096 byte có thể cắt quảng bá lớn; trường truncated làm evidence partial. Security variants có thể đến từ thay đổi cấu hình, frames lỗi, spoofing hoặc khác biệt quan sát; cần điều tra, không gắn sẵn nhãn tấn công.
 
-Đánh giá của AI sau này cần trích Evidence ID và Knowledge ID hợp lệ, phân biệt unknown với disabled, nêu giới hạn sample. Kết quả được output validator kiểm tra cấu trúc và references; validator không chứng minh mô hình suy luận đúng. Những mục password, firmware, administration, isolation cần một nguồn quản trị/test riêng ngoài phạm vi Collector.
+## Rubric 1.1 dùng trong AI Input
 
-Cơ sở parser: [Wireshark WLAN field reference](https://www.wireshark.org/docs/dfref/w/wlan.html), [dumpcap capture options](https://www.wireshark.org/docs/man-pages/dumpcap.html). Nguồn kiến thức chi tiết giữ nguyên trong `knowledge_base/index.json` và các topic, không dùng model cho retrieval.
+[Rubric thực thi](../processing/methodology.py) được gắn vào Compact Evidence theo phiên bản. Technical Rules nêu dữ kiện, điều kiện áp dụng, kiểm tra phù hợp có điều kiện, khuyến nghị hardening và các điểm mâu thuẫn. Rules không chấm tổng thể và không thay kết luận của model. Model nêu risk scenario, likelihood và impact trong phạm vi chứng cứ, giải thích bất định và có thể phản biện rule bằng Evidence ID và Knowledge ID. Kết luận AI không ghi đè các kiểm tra gốc.
+
+| Trạng thái | Cách áp dụng trong phạm vi công bố cấu hình |
+|---|---|
+| LOW | Có một mối quan ngại nhỏ với căn cứ cụ thể và tác động giới hạn. Nhãn WPA3 hoặc không tìm thấy vấn đề trong mẫu không tự tạo LOW. |
+| MEDIUM | Có điểm yếu cấu hình đã quan sát làm giảm đáng kể một bảo vệ liên quan trong kịch bản khả dĩ với tác động giới hạn. Nêu điều kiện cần để điểm yếu trở thành rủi ro. |
+| HIGH | Bằng chứng trực tiếp xác lập khoảng trống bảo vệ nghiêm trọng trong phạm vi, kèm điều kiện phơi nhiễm khả dĩ và tác động đáng kể. |
+| INSUFFICIENT_EVIDENCE | Không đủ căn cứ để gán mức. Có thể vẫn báo facts, điểm tích cực giới hạn và khuyến nghị kiểm tra tiếp. |
+
+`evidence_state` mô tả mức đủ chứng cứ tách khỏi risk. EVIDENCE_READY thể hiện qua kiểm tra chất lượng Collector; một mẫu đầy đủ để đọc RSN vẫn không đủ để đánh giá network isolation, quản trị, mật khẩu, firmware, WPS PIN hay negotiated security. RSSI, lượng frame và việc không quan sát thấy tấn công không dùng để suy mức độ an toàn. Không tính điểm độ tin cậy giả từ số frame.
+
+Căn cứ phân biệt likelihood và impact dựa trên [NIST SP 800-30 Rev. 1, Chương 2 và Tasks 2-4 đến 2-6](https://csrc.nist.gov/pubs/sp/800/30/r1/final). Nhãn LOW/MEDIUM/HIGH là chính sách dự án trong phạm vi quảng bá, không phải điểm NIST hay chứng nhận. So sánh WPA3-Personal Only, Transition, Compatibility và RSN overriding theo [Wi-Fi Alliance WPA3 v4.0 §§2.2–2.5 và §15](https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf). Chỉ đánh giá điều khoản có điều kiện ứng dụng đủ rõ.
+
+Validator kiểm cấu trúc, refs, quan hệ dữ liệu có thể kiểm bằng máy và tính nhất quán tối thiểu. Các nhận định bằng văn xuôi và mức độ rủi ro cần đánh giá độc lập với cấu hình thực và nguồn chính thống. Cơ sở parser là [Wireshark WLAN field reference](https://www.wireshark.org/docs/dfref/w/wlan.html). Nguồn và trạng thái hiệu lực của từng topic được ghi trong [Knowledge Base](../knowledge_base/index.json).

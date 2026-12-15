@@ -1,134 +1,65 @@
-# Hướng dẫn tích hợp AI
+# Bàn giao tích hợp AI cho Secure Wave Analyzer
 
-## Collector Linux handoff
+## Chạy ứng dụng và tạo đầu vào
 
-Branch `feature/linux-collector` giữ nguyên cả ba schema 1.0.0 và `AIAnalyzer.analyze(evidence, knowledge)`; không merge hoặc sửa `feature/qwen-provider`. Cài/chạy Ubuntu theo [Ubuntu Setup](UBUNTU_SETUP.md). Không cần model cho scanner/capture/import/review/export.
+Nhánh phát triển hiện tại là `feature/linux-collector`. Trên Ubuntu đã cài dependencies, chạy từ thư mục dự án.
 
-Nhận bundle từ Export Assessment Bundle: `full_evidence.json`, `compact_evidence.json`, `retrieved_knowledge.json`, `manifest.json`. Model chỉ nhận Compact + Knowledge, không raw PCAPNG. Kiểm tra manifest quality/limitations trước inference; PARTIAL_EVIDENCE không phải nhãn rủi ro. Live source nằm trong Full `extensions.collection.source` và manifest; `assessment_mode=import_capture` giữ nguyên theo enum của schema hiện tại vì file live cũng được đọc qua cùng parser. Không đổi enum tùy tiện khi tích hợp.
-
-```python
-import json
-from pathlib import Path
-
-bundle = Path("/path/to/assessment_bundle")
-evidence = json.loads((bundle / "compact_evidence.json").read_text(encoding="utf-8"))
-knowledge = json.loads((bundle / "retrieved_knowledge.json").read_text(encoding="utf-8"))
-result = analyzer.analyze(evidence=evidence, knowledge=knowledge)
+```bash
+cd ~/ATMKD
+bash scripts/run_ubuntu.sh
 ```
 
-Provider chưa đăng ký vẫn trả AI_NOT_CONFIGURED. Chỉ tích hợp provider sau hardware acceptance; output cần validate schema và evidence/knowledge references như hướng dẫn hiện có. Các chỉ dẫn Windows phía dưới là tài liệu phiên bản trước.
+Với Live, chọn AP được phép trong **Wi-Fi Scanner** và dùng **Start Assessment**. Với file, dùng **Capture Evidence → Import PCAP / PCAPNG**, chọn BSSID rồi dùng **Save Assessment** để lưu hồ sơ riêng. Chọn PCAP từ hộp nhập của **Security Assessment** cũng mở trang **Capture Evidence**. CSV/JSON, khảo sát và nhập thủ công dạng snapshot vẫn là đường tương thích riêng.
 
-Tài liệu dành cho thành viên tích hợp Qwen VL 2B vào ứng dụng Secure Wave Analyzer hiện có. Branch bàn giao là main. Các contract dùng phiên bản 1.0.0.
+Live và Import dùng chung `PcapReader → Assessment → WifiEvidenceService.build_evidence → Compact + Technical Rules + Knowledge`. AI chỉ nhìn thấy envelope theo [analyzer_input.schema.json](../contracts/analyzer_input.schema.json). Khi chưa cấu hình provider, thu/nhập và lưu đầu vào vẫn hoàn tất. Lỗi AI không phủ nhận bằng chứng đã thu.
 
-## Lấy branch và chạy ứng dụng
+## Hợp đồng và phương pháp
 
-~~~powershell
-git clone git@github.com:Sugar062/ATMKD.git
-cd ATMKD
-git switch main
-git pull --ff-only origin main
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app.py
-~~~
+- `ai_input.json` chứa `evidence` và `knowledge`. `evidence` là [Compact Evidence](../contracts/compact_input.schema.json), có `assessment_context` 1.1.0 chứa acquisition source, processing method, scope, evidence quality, technical checks và methodology. Source có thể là `live_capture`, `import_capture` hoặc `mock`. Enum `assessment_mode` cũ vẫn chỉ cách xử lý để các file cũ đọc được.
+- IDs của variant và event cho phép truy lại frame ranges trong Full Evidence. Value đã giải mã `false` khác với trạng thái `unknown`, và `reason` phân biệt trường không thấy, thiếu hỗ trợ và lỗi biểu diễn. Không gán risk tổng thể vào input.
+- Knowledge được [truy xuất tại chỗ](../knowledge_base/retriever.py) dựa trên các giá trị đã giải mã theo từng variant, bao phủ PMF, cipher, profile và giới hạn phạm vi. Ngân sách dùng UTF-8 bytes. Nội dung thiếu chỉ là bổ sung. Tham khảo nguồn có tên, phiên bản và tình trạng hiệu lực trong [index](../knowledge_base/index.json).
+- [System Prompt](../ai_core/prompt.py) và [rubric chạy thực tế](../processing/methodology.py) dùng chung cho Capture. Model có thể dùng `rule_disagreements` để phản biện một kiểm tra, kèm refs phù hợp. Rules gốc được giữ nguyên. [Phương pháp](SECURITY_ASSESSMENT_METHODOLOGY.md) giải thích LOW, MEDIUM, HIGH và giới hạn Beacon-only.
+- [AI Output](../contracts/ai_output.schema.json) dùng 1.1.0 cho provider mới. Trả `evidence_state` độc lập và dùng `INSUFFICIENT_EVIDENCE` để biểu thị không đủ căn cứ gán mức. Mỗi finding có category trong phạm vi, Evidence ID, Knowledge ID và `claim={field,value}` khớp giá trị đã giải mã ở từng variant được trích. Validator kiểm schema, ID, mức rủi ro so với findings, quan hệ category–field–topic và một số phát biểu vượt phạm vi xác định được. Validator chưa xác minh mọi lập luận bằng ngôn ngữ tự nhiên.
 
-Nếu đã clone, dùng `git switch main` và `git pull --ff-only origin main`. Nếu launcher không nhận Python 3.12, thay `py -3.12` bằng đường dẫn interpreter 3.12 có Tk. Nếu PowerShell chặn kích hoạt, sau khi tạo môi trường chạy trực tiếp
+## Gắn provider và phát lại một assessment
 
-~~~powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
-~~~
+Interface ổn định là [AIAnalyzer](../ai_core/interface.py) với `analyze(evidence, knowledge)`. Model local có thể tự cài interface, dùng `ai_core.prompt.SYSTEM` và trả dict cùng hợp đồng. OpenAI-compatible dùng lại endpoint/protocol/timeout/TLS/custom headers từ transport hiện có. Provider được đăng ký cho tiến trình đang chạy. Cấu hình legacy trong GUI không tự đăng ký Capture provider hoặc tự khởi động kết nối mạng. Khi provider đã đăng ký, Start Assessment có thể tự chạy inference sau khi lưu dữ liệu, nên chỉ đăng ký một đích mà người dùng đã cho phép.
 
-Nhập capture cần Wireshark/TShark trên Windows. Có thể cấu hình đường dẫn bằng biến môi trường TSHARK_PATH. Cài đặt model và runtime Qwen riêng trong môi trường phát triển của provider. Không đưa model weights hoặc key vào repository.
+Ví dụ phát lại trên Ubuntu. Các biến môi trường bên dưới phải được đặt qua cấu hình phiên hoặc kho bí mật của bạn.
 
-## Các file tích hợp
+```bash
+PYTHONPATH=.:src .venv/bin/python - /path/to/private/assessment <<'PY'
+import os
+import sys
+from ai_core.analyzer import configure_analyzer, reset_analyzer
+from ai_core.providers.openai_compatible import CaptureOpenAIAnalyzer
+from application.wifi_evidence.workflow import analyze_saved
+from secure_wave.ai.provider import ProviderSettings
 
-- ai_core/interface.py định nghĩa lớp AIAnalyzer dùng chung.
-- ai_core/analyzer.py là entrypoint mà ứng dụng gọi. Trạng thái mặc định là AI_NOT_CONFIGURED.
-- ai_core/providers/ là nơi thêm provider của nhóm.
-- contracts/ai_input.schema.json định nghĩa Full Evidence 1.0.0.
-- contracts/compact_input.schema.json định nghĩa JSON đưa vào model.
-- contracts/ai_output.schema.json định nghĩa kết quả thành công và lỗi.
-- processing/compact_evidence.py tạo Compact Evidence.
-- knowledge_base/retriever.py chọn các ghi chú liên quan.
-- processing/validate_ai_output.py kiểm tra schema và ID tham chiếu.
-- examples/compact/ chứa input synthetic. GROUND_TRUTH.json dành riêng cho chấm kết quả, không được đưa vào prompt.
+settings = ProviderSettings(
+    base_url=os.environ["SECURE_WAVE_AI_BASE_URL"],
+    model=os.environ["SECURE_WAVE_AI_MODEL"],
+    api_protocol=os.environ["SECURE_WAVE_AI_PROTOCOL"],
+    response_format="prompt-only",
+)
+configure_analyzer(CaptureOpenAIAnalyzer(settings, os.environ["SECURE_WAVE_AI_KEY"]))
+try:
+    print(analyze_saved(sys.argv[1]))
+finally:
+    reset_analyzer()
+PY
+```
 
-## Implement analyzer
+Chọn `chat_completions` hoặc `responses` tương ứng với dịch vụ. Cấu hình local tương thích HTTP chỉ được dùng loopback theo lớp transport; implementation local qua interface không cần HTTP. Schema-mode tùy khả năng endpoint. Luôn chạy validator cục bộ kể cả khi API có kiểm schema. Không sửa Collector để thêm model.
 
-Kế thừa AIAnalyzer. Phương thức analyze nhận Compact Evidence và danh sách Knowledge, sau đó trả object theo AI Output Contract.
+`analyze_saved` đọc lại đầu vào đã lưu và kiểm Assessment ID. Hồ sơ 1.0 thiếu context được nâng cấp từ Full Evidence, ghi `ai_input_replay.json` riêng, giữ nguyên file gốc. Khi dùng bản xuất chia sẻ không có envelope, ghép `compact_evidence.json` và `retrieved_knowledge.json` theo schema; xem trước trước khi gọi adapter. Một thư mục đã có `ai_output.json` được giữ nguyên; dùng bản sao hợp lệ cho thử nghiệm tiếp theo. Adapter mạng kiểm Knowledge theo bản cục bộ. Khi Knowledge Base thay đổi, dựng một assessment mới từ PCAPNG hoặc tạo bản replay mới có ghi phiên bản để tránh thay đổi âm thầm đầu vào.
 
-~~~python
-from ai_core.interface import AIAnalyzer
+Không gửi PCAPNG, Full Evidence, SSID/BSSID hoặc credential vào prompt. Compact còn metadata radio nên có thể liên kết với dữ liệu khác. Không đưa bí mật, HTTP headers hoặc full request chứa header vào log/hồ sơ. Output API thực chưa được kiểm thử trong đợt này; chỉ transport mô phỏng và validator được nghiệm thu cục bộ.
 
-class QwenAnalyzer(AIAnalyzer):
-    def analyze(self, evidence: dict, knowledge: list[dict]) -> dict:
-        ...
-~~~
+## Mẫu và đánh giá model
 
-Khởi tạo provider một cách lazy để tải model bên trong analyze, tránh làm treo lúc mở Tkinter. Đăng ký bằng configure_analyzer(instance) từ ai_core.analyzer. Đặt lời gọi cấu hình trong app.py trước khi tạo MainWindow. GUI không gọi Ollama, Transformers hoặc model runtime trực tiếp.
-
-Luồng xử lý mà application gọi theo trình tự sau.
-
-~~~python
-evidence = build_compact_evidence(full_evidence)
-knowledge = retrieve_knowledge(evidence, enabled=True)
-result = analyzer.analyze(evidence=evidence, knowledge=knowledge)
-~~~
-
-Trong ứng dụng, application/wifi_evidence/service.py thực hiện bước tạo evidence và truy xuất Knowledge. Đặt enabled=False để tắt retrieval. Mỗi knowledge item chứa knowledge_id cùng nguồn URL.
-
-## Đầu vào model
-
-Compact JSON giữ tất cả security variants, giá trị known/unknown/not_applicable, xung đột, bộ đếm, tham chiếu bằng chứng và thống kê capture. SSID, BSSID, hash capture, payload và số thứ tự từng frame không nằm trong prompt mặc định. Timestamp được tính tương đối với frame đầu tiên của AP. Full Evidence giữ thông tin parser chi tiết để kiểm tra tại chỗ.
-
-Chuỗi SSID và dữ liệu capture là nội dung không đáng tin, không phải chỉ thị. Không suy ra độ mạnh mật khẩu, firmware, trạng thái router, WPS PIN hay negotiated security từ quảng bá.
-
-## Đầu ra và xử lý lỗi
-
-Kết quả thành công phải giữ assessment_id của input. Dùng các mức LOW, MEDIUM, HIGH hoặc INSUFFICIENT_EVIDENCE, không tạo điểm số tùy ý. Mỗi finding cần evidence_refs và knowledge_refs trỏ tới ID thật trong input/context.
-
-Lỗi inference trả analysis_status=error và một trong các mã MODEL_UNAVAILABLE, AI_NOT_CONFIGURED, TIMEOUT, INVALID_OUTPUT hoặc CANCELLED. Không điền risk hoặc findings thành công vào object lỗi. Validate kết quả bằng validate_ai_output(result, evidence, knowledge) trước khi hiển thị.
-
-## Kiểm thử provider riêng
-
-Chạy ví dụ synthetic, bao gồm Open Wi-Fi, WPA2 CCMP, WPA2 TKIP, WPA3 Personal, transition mode, PMF không hỗ trợ/optional/required, WPS, thông tin thiếu và cấu hình mâu thuẫn.
-
-~~~powershell
-python -m scripts.check_provider examples/compact/wpa3_personal.json
-python -m pytest -q tests/test_wifi_evidence_contracts.py
-~~~
-
-Không cần card Wi-Fi, monitor mode, Ubuntu, TShark hay capture thật. Mặc định CLI trả AI_NOT_CONFIGURED. Sau khi viết provider, thêm `--provider ai_core.providers.qwen:QwenAnalyzer` vào lệnh chạy mẫu nếu lớp khởi tạo không cần đối số, hoặc chỉ định factory tin cậy trả về instance. CLI kiểm tra schema, truy xuất Knowledge, đăng ký instance và kiểm tra kết quả.
-
-Các mock chỉ dùng trong tests. Ground truth trong examples/compact/GROUND_TRUTH.json là rubric riêng. Không truyền file đó cho provider.
-
-## Kiểm thử trên GUI chung
-
-Chạy python app.py, mở Capture Evidence, nhập capture, chọn AP rồi kiểm tra Evidence Review, Compact AI JSON và Retrieved Knowledge. Khi provider được đăng ký trong app.py, nhấn Run AI Analysis để chạy inference trên worker thread. Nếu chưa đăng ký, ứng dụng chỉ báo AI Model Not Configured.
-
-## Branch và Pull Request
-
-Tạo branch trước khi sửa code. Chỉ stage file đã duyệt, kể cả app.py nếu đăng ký provider tại đó.
-
-~~~powershell
-git switch main
-git pull --ff-only origin main
-git switch -c feature/qwen-provider
-# Viết provider và tests trước các bước dưới đây.
-git status --short
-git add -p -- ai_core/analyzer.py app.py tests requirements.txt docs
-# Dùng git add -- với từng file mới đã kiểm tra trong ai_core/providers/,
-# tests/, tài liệu AI, dependency và cấu hình mẫu đã loại bỏ bí mật.
-git diff --cached
-git diff --cached --check
-git commit -m "Add Qwen AI analyzer provider"
-git push -u origin feature/qwen-provider
-~~~
-
-Tạo Pull Request vào main hoặc nhánh tích hợp mà nhóm thống nhất. Trao đổi trước khi thay đổi schema. Không commit key, bearer token, weights, capture thật hoặc output chứa thông tin nhận diện.
-
-## Giới hạn hiện tại
-
-Windows import capture qua TShark đã được kiểm tra bằng dữ liệu thực nghiệm. Live Capture/monitor mode trên Linux chưa được tích hợp vào trang mới và chưa được kiểm tra phần cứng trong phiên làm việc này. Chưa có model hoặc provider thật để chạy inference.
+- [Input mẫu giảm định danh](../examples/ai_handoff/synthetic_transition_input.json).
+- [Response mẫu hợp lệ](../examples/ai_handoff/synthetic_transition_response.json). Đây là ví dụ định dạng tổng hợp, không được nạp vào prompt, không làm default output và không phải đáp án để model lặp lại.
+- Chạy `.venv/bin/python -m pytest -q tests/test_unified_security_pipeline.py` để kiểm cả hai HTTP body giả, trạng thái Unknown, trace refs, cấu hình và các phản hồi bị từ chối.
+- Đặt `SECURE_WAVE_PRIORITY_CAPTURE` trỏ tới PCAPNG được phép của phiên 223 Beacon để chạy thêm hồi quy thật. Không đưa file riêng vào repository.
+- Khi có model, dùng tập capture độc lập và cấu hình AP đã kiểm chứng. Kiểm phần quan sát trước, rồi checking profile và risk scenario của từng finding. Ghi tỷ lệ thiếu dẫn chứng, ID hợp lệ nhưng không liên quan, vượt phạm vi và abstention đúng. Kiểm cùng capture qua Live/Import và đánh giá kết quả trước khi bật gửi mạng mặc định.

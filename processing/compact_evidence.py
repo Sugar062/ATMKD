@@ -10,7 +10,10 @@ def _feature(value: dict) -> dict:
     """Keep three-valued semantics while dropping verbose parser provenance."""
     if not isinstance(value, dict) or value.get("status") not in {"known", "unknown", "not_applicable"}:
         return {"status": "unknown", "value": None}
-    return {"status": value["status"], "value": deepcopy(value.get("value"))}
+    result = {"status": value["status"], "value": deepcopy(value.get("value"))}
+    if value.get("reason"):
+        result["reason"] = value["reason"]
+    return result
 
 
 def _event_key(event: dict) -> str:
@@ -46,7 +49,8 @@ def build_compact_evidence(full: dict) -> dict:
             "last_observed_offset_seconds": round(variant["last_epoch"] - capture_start, 6) if capture_start is not None else None,
             "features": {name: _feature(value) for name, value in features.items() if name != "ssid"},
             "wireless_capabilities": {
-                name: _feature(value) for name, value in variant.get("wireless_capabilities", {}).items()
+                name: dict(_feature(value), value=True if value.get("status") == "known" else None)
+                for name, value in variant.get("wireless_capabilities", {}).items()
             },
         })
 

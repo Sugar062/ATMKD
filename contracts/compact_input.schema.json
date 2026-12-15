@@ -250,6 +250,186 @@
         }
       }
     },
+    "assessment_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.1.0"
+        },
+        "processing_method": {
+          "const": "allowlisted_tshark_metadata"
+        },
+        "acquisition_source": {
+          "enum": [
+            "live_capture",
+            "import_capture",
+            "mock"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "advertisement_only",
+            "management_metadata"
+          ]
+        },
+        "evidence_quality": {
+          "enum": [
+            "EVIDENCE_READY",
+            "PARTIAL_EVIDENCE",
+            "NO_EVIDENCE"
+          ]
+        },
+        "methodology": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "const": "1.1.0"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "maxItems": 1000
+            },
+            "risk_levels": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "LOW": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "MEDIUM": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "HIGH": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "LOW",
+                "MEDIUM",
+                "HIGH"
+              ]
+            },
+            "abstention": {
+              "type": "string",
+              "minLength": 1
+            },
+            "risk_basis": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "version",
+            "dimensions",
+            "risk_levels",
+            "abstention",
+            "risk_basis"
+          ]
+        },
+        "technical_checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "rule_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "observation",
+                  "conformance",
+                  "hardening"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "observed",
+                  "unknown",
+                  "matches",
+                  "differs",
+                  "consider",
+                  "conflicting",
+                  "not_applicable"
+                ]
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "maxItems": 1000
+              },
+              "applicability": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "maxItems": 1000
+              },
+              "observed_fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "maxItems": 1000
+              },
+              "candidates": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "maxItems": 1000
+              },
+              "knowledge_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "maxItems": 1000
+              }
+            },
+            "required": [
+              "rule_id",
+              "kind",
+              "status",
+              "fields",
+              "applicability",
+              "evidence_refs"
+            ]
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "contract_version",
+        "processing_method",
+        "acquisition_source",
+        "scope",
+        "evidence_quality",
+        "methodology",
+        "technical_checks"
+      ]
+    },
     "provenance": {
       "enum": [
         "synthetic",
@@ -272,6 +452,9 @@
             "unknown",
             "not_applicable"
           ]
+        },
+        "reason": {
+          "enum": ["not_observed", "unsupported", "malformed", "unknown", "not_applicable"]
         },
         "value": {}
       }

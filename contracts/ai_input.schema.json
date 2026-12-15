@@ -819,6 +819,9 @@
             "not_applicable"
           ]
         },
+        "reason": {
+          "enum": ["not_observed", "unsupported", "malformed", "unknown", "not_applicable"]
+        },
         "value": {},
         "fields": {
           "type": "array",

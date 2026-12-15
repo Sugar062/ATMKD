@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1.0",
+  "assessment_id": "assessment_09d68da90f7e4f32b1c968d8c5af79a9",
+  "analysis_status": "completed",
+  "model": "synthetic-contract-example",
+  "overall_risk": "INSUFFICIENT_EVIDENCE",
+  "evidence_state": "INSUFFICIENT",
+  "summary": "The synthetic advertisements show PSK and SAE options. Client adoption and deployment exposure remain unknown.",
+  "findings": [],
+  "positive_findings": [
+    {
+      "id": "pmf-observation",
+      "category": "pmf",
+      "observation": "The advertisement reports PMF capability.",
+      "reasoning": "The displayed bit supports capability only.",
+      "evidence_refs": [
+        "advertisement-1"
+      ],
+      "knowledge_refs": [
+        "wifi.pmf"
+      ],
+      "recommendation": "Check the intended profile and peer compatibility before changing PMF policy.",
+      "claim": {
+        "field": "pmf_capable",
+        "value": true
+      }
+    }
+  ],
+  "unknown_information": [
+    "Client negotiation and practical exposure are outside the fixture."
+  ],
+  "limitations": [
+    "Synthetic format illustration only."
+  ],
+  "rule_disagreements": []
+}

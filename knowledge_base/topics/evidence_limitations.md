@@ -1,14 +1,16 @@
 # evidence.passive_capture
 
-Knowledge ID: evidence.passive_capture
+**Technical concept.** A passive capture is sampled radio evidence tied to a receiver, target, channel and interval.
 
-## Technical context
+**Security significance and limits.** Missing packets, malformed data and unsupported dissector fields reduce coverage. Signal and packet count are not security measures.
 
-Passive capture is bounded by receiver, channel, duration, packet loss, driver and dissector support. A missing event is not proof the AP lacks that capability. Distinguish unknown, known false, and not applicable. Frame counts and retry flags are observations, not standalone security conclusions. Reference findings to evidence identifiers and describe capture limitations.
+**Applicability and minimum evidence.** Use the acquisition scope, decoded fields, variant references and known limitations.
+
+**Supported conclusion.** Describe observed advertisements and missing or conflicting evidence.
+
+**Unsupported inference.** Do not infer attack absence, connection outcomes, credentials, firmware or management settings.
 
 ## Sources
 
-- [IEEE-80211](https://standards.ieee.org/standard/802_11-2024.html)
-- [NIST-30](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-30r1.pdf)
-
-Source versions and dates are not asserted here beyond the referenced edition/title in the repository source catalog.
+- [IEEE 802.11](https://standards.ieee.org/ieee/802.11/10548/) · 802.11-2024 · RSN element and robust management frame protection; clause numbering not independently verified · published base standard
+- [NIST Guide for Conducting Risk Assessments](https://csrc.nist.gov/pubs/sp/800/30/r1/final) · SP 800-30 Rev. 1 (2012) · Chapter 2; tasks 2-4 through 2-6 · final published guidance

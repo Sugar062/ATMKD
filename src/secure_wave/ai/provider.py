@@ -325,6 +325,10 @@ class OpenAICompatible:
             except (ValueError, KeyError, TypeError, AttributeError):
                 raise ProviderError("Invalid JSON/response structure returned by provider.", http_status=status, endpoint=url) from None
 
+    def infer(self, instructions, text, schema=None):
+        """Send an explicitly assembled prompt through the configured transport."""
+        return self._infer(instructions, text, schema)
+
     def _infer(self, instructions, text, schema=None):
         self.settings.validate()
         body = self.adapter.body(self.settings, instructions, text, schema)

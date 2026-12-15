@@ -3,206 +3,492 @@
     {
       "id": "wifi.protocol",
       "topic": "wifi.protocol",
-      "tags": [
-        "WPA",
-        "WPA2",
-        "WPA3",
-        "RSN",
-        "SAE",
-        "transition"
-      ],
       "file": "topics/wpa_wpa2_wpa3.md",
       "sources": [
         {
-          "id": "WFA-WPA3-V4",
-          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         },
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
         }
       ]
     },
     {
       "id": "wifi.authentication",
       "topic": "wifi.authentication",
-      "tags": [
-        "authentication",
-        "association",
-        "negotiated_security",
-        "AKM",
-        "SAE",
-        "PSK"
-      ],
       "file": "topics/authentication.md",
       "sources": [
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
-        },
-        {
-          "id": "WFA-WPA3-V4",
-          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         }
       ]
     },
     {
-      "id": "wifi.cipher",
-      "topic": "wifi.cipher",
-      "tags": [
-        "cipher",
-        "CCMP",
-        "GCMP",
-        "TKIP",
-        "pairwise",
-        "group_cipher"
-      ],
-      "file": "topics/cipher.md",
+      "id": "wifi.open",
+      "topic": "wifi.open",
+      "file": "topics/open.md",
       "sources": [
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         },
         {
-          "id": "NIST-97",
-          "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf"
+          "title": "Canadian Centre for Cyber Security Wi-Fi Security",
+          "version": "ITSP.80.002 (2022)",
+          "section": "Wi-Fi encryption and authentication guidance",
+          "status": "published operational guidance",
+          "url": "https://www.cyber.gc.ca/en/guidance/wi-fi-security-itsp80002/",
+          "id": "CCCS"
+        },
+        {
+          "title": "IETF Opportunistic Wireless Encryption",
+          "version": "RFC 8110 (2017)",
+          "section": "§§4.2–4.5 and 5",
+          "status": "published Informational RFC",
+          "url": "https://www.rfc-editor.org/rfc/rfc8110.html",
+          "id": "OWE"
         }
       ]
     },
     {
-      "id": "wifi.akm",
-      "topic": "wifi.akm",
-      "tags": [
-        "AKM",
-        "PSK",
-        "SAE",
-        "OWE",
-        "802.1X",
-        "FT-PSK"
-      ],
-      "file": "topics/akm.md",
+      "id": "wifi.wep",
+      "topic": "wifi.wep",
+      "file": "topics/wep.md",
       "sources": [
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         },
         {
-          "id": "WFA-WPA3-V4",
-          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf"
+          "title": "Canadian Centre for Cyber Security Wi-Fi Security",
+          "version": "ITSP.80.002 (2022)",
+          "section": "Wi-Fi encryption and authentication guidance",
+          "status": "published operational guidance",
+          "url": "https://www.cyber.gc.ca/en/guidance/wi-fi-security-itsp80002/",
+          "id": "CCCS"
         },
         {
-          "id": "RFC-8110",
-          "url": "https://www.rfc-editor.org/rfc/rfc8110.txt"
+          "title": "NIST Establishing Wireless Robust Security Networks",
+          "version": "SP 800-97 (2007)",
+          "section": "§§4.3.1–4.3.2 and §5.3",
+          "status": "withdrawn 2025-12-31; historical only",
+          "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf",
+          "id": "NIST97"
+        }
+      ]
+    },
+    {
+      "id": "wifi.wpa",
+      "topic": "wifi.wpa",
+      "file": "topics/wpa_tkip.md",
+      "sources": [
+        {
+          "title": "Canadian Centre for Cyber Security Wi-Fi Security",
+          "version": "ITSP.80.002 (2022)",
+          "section": "Wi-Fi encryption and authentication guidance",
+          "status": "published operational guidance",
+          "url": "https://www.cyber.gc.ca/en/guidance/wi-fi-security-itsp80002/",
+          "id": "CCCS"
+        },
+        {
+          "title": "NIST Establishing Wireless Robust Security Networks",
+          "version": "SP 800-97 (2007)",
+          "section": "§§4.3.1–4.3.2 and §5.3",
+          "status": "withdrawn 2025-12-31; historical only",
+          "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf",
+          "id": "NIST97"
+        },
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        }
+      ]
+    },
+    {
+      "id": "wifi.wpa2_personal",
+      "topic": "wifi.wpa2_personal",
+      "file": "topics/wpa2_personal.md",
+      "sources": [
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        },
+        {
+          "title": "Canadian Centre for Cyber Security Wi-Fi Security",
+          "version": "ITSP.80.002 (2022)",
+          "section": "Wi-Fi encryption and authentication guidance",
+          "status": "published operational guidance",
+          "url": "https://www.cyber.gc.ca/en/guidance/wi-fi-security-itsp80002/",
+          "id": "CCCS"
+        }
+      ]
+    },
+    {
+      "id": "wifi.wpa2_enterprise",
+      "topic": "wifi.wpa2_enterprise",
+      "file": "topics/wpa2_enterprise.md",
+      "sources": [
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        },
+        {
+          "title": "Canadian Centre for Cyber Security Wi-Fi Security",
+          "version": "ITSP.80.002 (2022)",
+          "section": "Wi-Fi encryption and authentication guidance",
+          "status": "published operational guidance",
+          "url": "https://www.cyber.gc.ca/en/guidance/wi-fi-security-itsp80002/",
+          "id": "CCCS"
+        },
+        {
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
+        }
+      ]
+    },
+    {
+      "id": "wifi.wpa3_personal",
+      "topic": "wifi.wpa3_personal",
+      "file": "topics/wpa3_personal.md",
+      "sources": [
+        {
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
+        },
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        }
+      ]
+    },
+    {
+      "id": "wifi.wpa3_enterprise",
+      "topic": "wifi.wpa3_enterprise",
+      "file": "topics/wpa3_enterprise.md",
+      "sources": [
+        {
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
+        },
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        }
+      ]
+    },
+    {
+      "id": "wifi.transition",
+      "topic": "wifi.transition",
+      "file": "topics/transition.md",
+      "sources": [
+        {
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
+        },
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         }
       ]
     },
     {
       "id": "wifi.rsn",
       "topic": "wifi.rsn",
-      "tags": [
-        "RSN",
-        "privacy",
-        "group_management_cipher",
-        "pairwise_ciphers"
-      ],
       "file": "topics/rsn.md",
       "sources": [
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         },
         {
-          "id": "NIST-97",
-          "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf"
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
         }
       ]
     },
     {
-      "id": "wifi.pmf",
-      "topic": "wifi.pmf",
-      "tags": [
-        "PMF",
-        "MFPC",
-        "MFPR",
-        "pmf_capable",
-        "pmf_required",
-        "management_frame"
-      ],
-      "file": "topics/pmf.md",
+      "id": "wifi.cipher",
+      "topic": "wifi.cipher",
+      "file": "topics/cipher.md",
       "sources": [
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         },
         {
-          "id": "WFA-WPA3-V4",
-          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf"
+          "title": "NIST Establishing Wireless Robust Security Networks",
+          "version": "SP 800-97 (2007)",
+          "section": "§§4.3.1–4.3.2 and §5.3",
+          "status": "withdrawn 2025-12-31; historical only",
+          "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf",
+          "id": "NIST97"
+        },
+        {
+          "title": "Canadian Centre for Cyber Security Wi-Fi Security",
+          "version": "ITSP.80.002 (2022)",
+          "section": "Wi-Fi encryption and authentication guidance",
+          "status": "published operational guidance",
+          "url": "https://www.cyber.gc.ca/en/guidance/wi-fi-security-itsp80002/",
+          "id": "CCCS"
         }
       ]
     },
     {
-      "id": "wifi.wps",
-      "topic": "wifi.wps",
-      "tags": [
-        "WPS",
-        "wps_advertisement",
-        "PIN",
-        "registrar"
-      ],
-      "file": "topics/wps.md",
+      "id": "wifi.akm",
+      "topic": "wifi.akm",
+      "file": "topics/akm.md",
       "sources": [
         {
-          "id": "CERT-WPS",
-          "url": "https://www.kb.cert.org/vuls/id/723755"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         },
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
+        },
+        {
+          "title": "IETF Opportunistic Wireless Encryption",
+          "version": "RFC 8110 (2017)",
+          "section": "§§4.2–4.5 and 5",
+          "status": "published Informational RFC",
+          "url": "https://www.rfc-editor.org/rfc/rfc8110.html",
+          "id": "OWE"
         }
       ]
     },
     {
-      "id": "evidence.passive_capture",
-      "topic": "evidence.passive_capture",
-      "tags": [
-        "passive",
-        "capture",
-        "missing_information",
-        "frame_statistics",
-        "evidence",
-        "limitations"
-      ],
-      "file": "topics/evidence_limitations.md",
+      "id": "wifi.psk",
+      "topic": "wifi.psk",
+      "file": "topics/psk.md",
       "sources": [
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         },
         {
-          "id": "NIST-30",
-          "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-30r1.pdf"
+          "title": "Canadian Centre for Cyber Security Wi-Fi Security",
+          "version": "ITSP.80.002 (2022)",
+          "section": "Wi-Fi encryption and authentication guidance",
+          "status": "published operational guidance",
+          "url": "https://www.cyber.gc.ca/en/guidance/wi-fi-security-itsp80002/",
+          "id": "CCCS"
+        }
+      ]
+    },
+    {
+      "id": "wifi.sae",
+      "topic": "wifi.sae",
+      "file": "topics/sae.md",
+      "sources": [
+        {
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
+        },
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
         }
       ]
     },
     {
       "id": "wifi.owe",
       "topic": "wifi.owe",
-      "tags": [
-        "OWE",
-        "open",
-        "Enhanced Open",
-        "network_isolation",
-        "RFC-8110"
-      ],
       "file": "topics/network_isolation.md",
       "sources": [
         {
-          "id": "RFC-8110",
-          "url": "https://www.rfc-editor.org/rfc/rfc8110.txt"
+          "title": "IETF Opportunistic Wireless Encryption",
+          "version": "RFC 8110 (2017)",
+          "section": "§§4.2–4.5 and 5",
+          "status": "published Informational RFC",
+          "url": "https://www.rfc-editor.org/rfc/rfc8110.html",
+          "id": "OWE"
         },
         {
-          "id": "IEEE-80211",
-          "url": "https://standards.ieee.org/standard/802_11-2024.html"
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        }
+      ]
+    },
+    {
+      "id": "wifi.pmf",
+      "topic": "wifi.pmf",
+      "file": "topics/pmf.md",
+      "sources": [
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        },
+        {
+          "title": "Wi-Fi Alliance WPA3 Specification",
+          "version": "4.0 (2026-10-21)",
+          "section": "§§2.2–2.5, 3.2–3.5, 6.1 and 15",
+          "status": "published specification; verified publisher PDF",
+          "url": "https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf",
+          "id": "WFA"
+        }
+      ]
+    },
+    {
+      "id": "wifi.wps",
+      "topic": "wifi.wps",
+      "file": "topics/wps.md",
+      "sources": [
+        {
+          "title": "CERT/CC Wi-Fi Protected Setup PIN brute force vulnerability",
+          "version": "VU#723755 (revised 2012-05-10)",
+          "section": "Description, Impact and Solution",
+          "status": "published historical vulnerability note",
+          "url": "https://www.kb.cert.org/vuls/id/723755",
+          "id": "WPS"
+        },
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        }
+      ]
+    },
+    {
+      "id": "evidence.passive_capture",
+      "topic": "evidence.passive_capture",
+      "file": "topics/evidence_limitations.md",
+      "sources": [
+        {
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN element and robust management frame protection; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/",
+          "id": "IEEE"
+        },
+        {
+          "title": "NIST Guide for Conducting Risk Assessments",
+          "version": "SP 800-30 Rev. 1 (2012)",
+          "section": "Chapter 2; tasks 2-4 through 2-6",
+          "status": "final published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/30/r1/final",
+          "id": "NIST30"
+        }
+      ]
+    },
+    {
+      "id": "assessment.risk_uncertainty",
+      "topic": "assessment.risk_uncertainty",
+      "file": "topics/risk_uncertainty.md",
+      "sources": [
+        {
+          "title": "NIST Guide for Conducting Risk Assessments",
+          "version": "SP 800-30 Rev. 1 (2012)",
+          "section": "Chapter 2; tasks 2-4 through 2-6",
+          "status": "final published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/30/r1/final",
+          "id": "NIST30"
         }
       ]
     }

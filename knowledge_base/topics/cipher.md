@@ -1,14 +1,17 @@
 # wifi.cipher
 
-Knowledge ID: wifi.cipher
+**Technical concept.** Cipher selectors distinguish data confidentiality/integrity from group management protection.
 
-## Technical context
+**Security significance and limits.** CCMP/GCMP and legacy WEP/TKIP have different security properties; multiple offerings do not identify the selected one.
 
-Cipher suite names describe advertised group, pairwise, or group-management cryptographic choices. Keep group and pairwise fields separate, and preserve unknown OUIs/types. An advertised cipher is not proof it was negotiated, deployed without implementation flaws, or used by every client.
+**Applicability and minimum evidence.** Use recognized OUI/type pairs and role-specific group/pairwise/management fields.
+
+**Supported conclusion.** State advertised suite and legacy compatibility implications where supported.
+
+**Unsupported inference.** Do not infer the negotiated cipher; an unknown selector is not weak or strong by default.
 
 ## Sources
 
-- [IEEE-80211](https://standards.ieee.org/standard/802_11-2024.html)
-- [NIST-97](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf)
-
-Source versions and dates are not asserted here beyond the referenced edition/title in the repository source catalog.
+- [IEEE 802.11](https://standards.ieee.org/ieee/802.11/10548/) · 802.11-2024 · RSN element and robust management frame protection; clause numbering not independently verified · published base standard
+- [NIST Establishing Wireless Robust Security Networks](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-97.pdf) · SP 800-97 (2007) · §§4.3.1–4.3.2 and §5.3 · withdrawn 2025-12-31; historical only
+- [Canadian Centre for Cyber Security Wi-Fi Security](https://www.cyber.gc.ca/en/guidance/wi-fi-security-itsp80002/) · ITSP.80.002 (2022) · Wi-Fi encryption and authentication guidance · published operational guidance

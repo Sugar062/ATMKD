@@ -4,8 +4,10 @@ import json
 import re
 from pathlib import Path
 
+from ai_core.input import attach_context
 from collector.pipeline import Assessment, anonymize, validate
 from collector.reader import PcapReader
+from collector.scope import LIVE_LIMITATIONS
 from knowledge_base.retriever import retrieve_knowledge
 from processing.compact_evidence import build_compact_evidence, json_size_report
 from processing.evidence_quality import evidence_quality
@@ -36,20 +38,18 @@ class WifiEvidenceService:
             raise InterruptedError("Evidence processing cancelled")
         full = assessment.build(bssid)
         context = getattr(assessment, "capture_context", None)
-        if context:
+        if context and context.get("source") == "live_capture":
             if bssid.lower() != context["target_bssid"].lower():
                 raise ValueError("Live evidence must match the explicitly selected target BSSID")
             full["extensions"]["collection"] = context
-            full["capture_limitations"].extend([
-                "Live capture: only target Beacon frames; no client traffic, authentication or association collected",
-                "Single frequency; an AP channel change requires a refreshed scan and another capture",
-                "Live capture snapshot length 4096 bytes; maximum 300 seconds, 16 MiB, 20000 frames",
-            ])
+            full["capture_limitations"].extend(LIVE_LIMITATIONS)
         quality = evidence_quality(full, context.get("target_channel") if context else None)
         full["extensions"]["evidence_quality"] = quality
         validate(full)
         report("Building Compact Evidence")
         compact = build_compact_evidence(full)
+        validate_compact(compact)
+        attach_context(compact, full, quality)
         validate_compact(compact)
         report("Retrieving Knowledge")
         knowledge = retrieve_knowledge(compact, enabled=knowledge_enabled)
@@ -66,6 +66,7 @@ class WifiEvidenceService:
         shared = anonymize(full) if anonymized else deepcopy(full)
         validate(shared)
         compact = build_compact_evidence(shared)
+        attach_context(compact, shared, shared.get("extensions", {}).get("evidence_quality") or evidence_quality(shared))
         validate_compact(compact)
         knowledge = retrieve_knowledge(compact, enabled=knowledge_enabled)
         context = shared.get("extensions", {}).get("collection", {})

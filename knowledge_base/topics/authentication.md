@@ -1,14 +1,15 @@
 # wifi.authentication
 
-Knowledge ID: wifi.authentication
+**Technical concept.** Authentication and Association are distinct observed management exchanges.
 
-## Technical context
+**Security significance and limits.** Management-frame metadata alone does not establish successful key negotiation.
 
-AKM suites identify advertised authentication and key-management choices. Authentication or association frames in a passive capture show observed exchanges only. Their presence does not prove association succeeded, and their absence in a short capture does not prove the AP cannot support them. Advertised suites do not identify the suite actually negotiated by an unobserved client.
+**Applicability and minimum evidence.** Use this topic for imported captures containing actual exchange evidence and frame references.
+
+**Supported conclusion.** Describe the observed exchange type and limitations.
+
+**Unsupported inference.** Do not infer client connectivity, credentials or completed negotiation.
 
 ## Sources
 
-- [IEEE-80211](https://standards.ieee.org/standard/802_11-2024.html)
-- [WFA-WPA3-V4](https://www.wi-fi.org/system/files/WPA3%20Specification%20v4.0.pdf)
-
-Source versions and dates are not asserted here beyond the referenced edition/title in the repository source catalog.
+- [IEEE 802.11](https://standards.ieee.org/ieee/802.11/10548/) · 802.11-2024 · RSN element and robust management frame protection; clause numbering not independently verified · published base standard

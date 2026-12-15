@@ -21,14 +21,17 @@ def suites(row,prefix,akm=False):
     if not types: return feature(fields=[prefix+'.oui',prefix+'.type'])
     values=[]
     for i,t in enumerate(types):
-        oui=number(ouis[i]) if i<len(ouis) else None
+        raw_oui = ouis[i] if i < len(ouis) else None
+        if isinstance(raw_oui, str) and ':' in raw_oui:
+            raw_oui = '0x' + raw_oui.replace(':', '')
+        oui = number(raw_oui)
         n=number(t)
         standard=0x0050f2 if '.wpa.' in prefix else 0x000fac
         values.append({'oui':oui,'type':n,'name':(AKM if akm else CIPHER).get(n,'unknown') if oui==standard else 'unknown'})
     values = sorted({(v['oui'],v['type'],v['name']) for v in values}, key=str)
     return feature([dict(zip(('oui','type','name'),v)) for v in values],[prefix+'.oui',prefix+'.type'])
 
-def extract(row):
+def extract(row, unsupported=()):
     result={}
     for name,field in FIELDS.items():
         v=number(first(row,field))
@@ -38,11 +41,22 @@ def extract(row):
     for name,prefix in [('group_cipher','wlan.rsn.gcs'),('pairwise_ciphers','wlan.rsn.pcs'),('akm_suites','wlan.rsn.akms'),('group_management_cipher','wlan.rsn.gmcs'),('wpa_group_cipher','wlan.wfa.ie.wpa.mcs'),('wpa_pairwise_ciphers','wlan.wfa.ie.wpa.ucs'),('wpa_akm_suites','wlan.wfa.ie.wpa.akms')]:
         result[name]=suites(row,prefix,'akm' in name)
     # Presence is evidence. Absence alone does not prove WPS is disabled.
-    result['wps_advertisement']=feature(True if any(k.startswith('wps.') for k in row) else None,['wps.version','wps.wifi_protected_setup_state'])
+    result['wps_advertisement']=feature(True if any(k.startswith('wps.') and v for k,v in row.items()) else None,['wps.version','wps.wifi_protected_setup_state'])
     protocols=[]
     if result['rsn_version']['value'] is not None: protocols.append('RSN')
     if result['wpa_version']['value'] is not None: protocols.append('WPA')
     result['security_protocol']=feature(protocols or None,['wlan.rsn.version','wlan.wfa.ie.wpa.version'])
+    captured, original = (number(first(row, key)) for key in ("frame.cap_len", "frame.len"))
+    damaged = "_ws.malformed" in row or (captured is not None and original is not None and captured < original)
+    for item in result.values():
+        if item["status"] == "unknown":
+            fields = item["fields"]
+            if damaged or any(first(row, field) is not None for field in fields):
+                item["reason"] = "malformed"
+            elif any(field in unsupported for field in fields):
+                item["reason"] = "unsupported"
+            else:
+                item["reason"] = "not_observed"
     return result
 
 def capabilities(row):

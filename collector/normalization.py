@@ -7,8 +7,8 @@ def number(value):
         return None
 
 def boolean(value):
-    if str(value).lower() in ('1', 'true'): return True
-    if str(value).lower() in ('0', 'false'): return False
+    if str(value).strip().casefold() in ('1', 'true'): return True
+    if str(value).strip().casefold() in ('0', 'false'): return False
     return None
 
 def decode_ssid(value):
