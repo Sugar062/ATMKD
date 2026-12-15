@@ -21,6 +21,12 @@ Kết quả scan không được đưa thẳng thành kết luận LOW/MEDIUM/HI
 
 ## Capture và adapter lifecycle
 
+Sau khi cập nhật từ phiên bản chỉ nhận tần số `iw` dạng số nguyên, cập nhật cả helper đã cài trước khi mở lại ứng dụng.
+
+```bash
+sudo install -o root -g root -m 0644 scripts/linux_monitor_helper.py /usr/local/lib/secure-wave/linux_monitor_helper.py
+```
+
 `collector/live.py` kiểm tra lại identity/capability/frequency và gọi helper root-owned qua pkexec. `scripts/linux_monitor_helper.py` kiểm tra trust boundary lần nữa, khóa một monitor lease trên máy và snapshot trạng thái. Không đổi card tích hợp, không kill NetworkManager, không chạy injection/deauth/password cracking.
 
 dumpcap chạy bằng tài khoản thường với quyền capture đã được hệ thống cấp. Lệnh dùng radiotap link type `IEEE802_11_RADIO` và capture filter:

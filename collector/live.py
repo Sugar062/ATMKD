@@ -11,7 +11,7 @@ import tempfile
 import threading
 import time
 
-from collector.linux import discover_adapters
+from collector.linux import discover_adapters, normalize_frequency_mhz
 from collector.reader import tool
 
 HELPER = Path("/usr/local/lib/secure-wave/linux_monitor_helper.py")
@@ -48,11 +48,16 @@ class LiveCapture:
             raise RuntimeError("Capture already in progress")
         args = capture_args(adapter["id"], target.bssid, duration, path)
         current = next((a for a in discover_adapters(cancel) if a["id"] == adapter["id"]), None)
-        if not current or current["device_path"] != adapter["device_path"] or current.get("mac") != adapter.get("mac"):
+        if not current or any(current[key] != adapter[key] for key in ("device_path", "phy")) or (
+            current.get("mac") != adapter.get("mac")
+        ):
             raise ValueError("Adapter removed or changed; refresh adapter selection")
         if current["bus"] != "USB" or not current["monitor_supported"]:
             raise ValueError("Select a USB adapter with monitor capability")
-        frequency = target.metadata.get("frequency_mhz")
+        try:
+            frequency = normalize_frequency_mhz(target.metadata.get("frequency_mhz"))
+        except ValueError:
+            raise ValueError("Target frequency unsupported; refresh scan or select another adapter") from None
         if frequency not in {c["frequency_mhz"] for c in current["channels"]}:
             raise ValueError("Target frequency unsupported; refresh scan or select another adapter")
         if target.interface_id != adapter["id"]:

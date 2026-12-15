@@ -7,13 +7,21 @@ from pathlib import Path
 from collector.reader import execute, tool
 
 
+def normalize_frequency_mhz(value):
+    """Return whole MHz for the monitor helper without rounding off-channel values."""
+    match = re.fullmatch(r"([0-9]+)(?:\.0+)?", str(value))
+    if not match or (frequency := int(match[1])) <= 0:
+        raise ValueError("Expected a positive whole-MHz frequency")
+    return frequency
+
+
 def interfaces(output):
     result = []
     phy = None
     for line in output.splitlines():
         if match := re.match(r"phy#(\d+)", line.strip()):
             phy = "phy" + match[1]
-        elif match := re.match(r"Interface (\S+)", line.strip()):
+        elif phy is not None and (match := re.fullmatch(r"Interface (\S+)", line.strip())):
             result.append({"id": match[1], "phy": phy})
         elif result and (match := re.match(r"(addr|type) (\S+)", line.strip())):
             result[-1][{"addr": "mac", "type": "mode"}[match[1]]] = match[2]
@@ -33,9 +41,13 @@ def phy_info(output):
                 modes.append(text[2:])
             else:
                 in_modes = False
-        match = re.search(r"\* (\d+) MHz \[(\d+)\](.*)", text)
-        if match and "disabled" not in match[3]:
-            channels.append({"frequency_mhz": int(match[1]), "channel": int(match[2]),
+        match = re.fullmatch(r"\* ([0-9]+(?:\.[0-9]+)?) MHz \[(\d+)\](.*)", text)
+        if match and "disabled" not in match[3].lower():
+            try:
+                frequency = normalize_frequency_mhz(match[1])
+            except ValueError:
+                continue
+            channels.append({"frequency_mhz": frequency, "channel": int(match[2]),
                              "restrictions": match[3].strip()})
     from collector.normalization import band
     return {"monitor_supported": "monitor" in modes, "channels": channels,
@@ -100,7 +112,7 @@ def parse_scan(output, interface):
         ssid, bssid, channel, frequency, signal, security, wpa, rsn = parts
         if not re.fullmatch(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", bssid):
             raise ValueError("Invalid BSSID in nmcli scan")
-        frequency = int(frequency.split()[0]) if frequency and frequency != "--" else None
+        frequency = normalize_frequency_mhz(frequency.split()[0]) if frequency and frequency != "--" else None
         ap = AccessPoint(ssid, bssid.lower(), interface, "nmcli",
                          security={"protocol": security or "Unknown"},
                          metadata={"channel": int(channel) if channel.isdigit() else None,

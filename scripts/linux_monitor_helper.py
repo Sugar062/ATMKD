@@ -41,6 +41,9 @@ def identity(interface):
 def snapshot(interface):
     device, mac, phy = identity(interface)
     info = run("iw", "dev", interface, "info")
+    wiphy = re.search(r"^\s*wiphy (\d+)\s*$", info, re.M)
+    if not wiphy or "phy" + wiphy[1] != phy:
+        raise ValueError("Interface PHY does not match sysfs")
     mode = re.search(r"^\s*type (\S+)", info, re.M)
     if not mode or mode[1] != "managed":
         raise ValueError("Adapter must initially be in managed mode")
@@ -94,8 +97,11 @@ def lease(interface, frequency, duration):
     capabilities = run("iw", "phy", original["phy"], "info")
     if not re.search(r"^\s*\* monitor\s*$", capabilities, re.M):
         raise ValueError("Driver does not advertise monitor mode")
-    channel = re.search(rf"^\s*\* {frequency} MHz \[\d+\]([^\n]*)", capabilities, re.M)
-    if not channel or "disabled" in channel[1]:
+    # Keep the isolated helper independent of the checkout. Compare whole MHz
+    # exactly, accepting only decimal representations with a zero fraction.
+    frequency_pattern = rf"{frequency}(?:\.0+)? MHz"
+    channel = re.search(rf"^\s*\* {frequency_pattern} \[\d+\]([^\n]*)", capabilities, re.M)
+    if not channel or "disabled" in channel[1].lower():
         raise ValueError("Frequency unsupported or disabled by regulatory rules")
     if select.select([sys.stdin], [], [], 0)[0]:
         return
@@ -106,7 +112,9 @@ def lease(interface, frequency, duration):
         run("ip", "link", "set", "dev", interface, "up")
         run("iw", "dev", interface, "set", "freq", str(frequency))
         info = run("iw", "dev", interface, "info")
-        if not re.search(r"^\s*type monitor\s*$", info, re.M) or f"({frequency} MHz)" not in info:
+        if not re.search(r"^\s*type monitor\s*$", info, re.M) or not re.search(
+            rf"^\s*channel \d+ \({frequency_pattern}\)", info, re.M
+        ):
             raise RuntimeError("Monitor mode/frequency verification failed")
         print("READY", flush=True)
         deadline = time.monotonic() + duration + 30

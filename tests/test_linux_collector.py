@@ -36,6 +36,26 @@ PHY = """Wiphy phy1
             * 2437 MHz [6] (20.0 dBm)
             * 2484 MHz [14] (disabled)
 """
+TPLINK_PHY = """Wiphy phy2
+    Supported interface modes:
+         * monitor
+    Band 1:
+        Frequencies:
+            * 2412.0 MHz [1] (23.0 dBm)
+            * 2417.0 MHz [2] (23.0 dBm)
+            * 2422.0 MHz [3] (23.0 dBm)
+            * 2427.0 MHz [4] (23.0 dBm)
+            * 2432.0 MHz [5] (23.0 dBm)
+            * 2437.0 MHz [6] (23.0 dBm)
+            * 2442.0 MHz [7] (23.0 dBm)
+            * 2447.0 MHz [8] (23.0 dBm)
+            * 2452.0 MHz [9] (23.0 dBm)
+            * 2457.0 MHz [10] (23.0 dBm)
+            * 2462.0 MHz [11] (23.0 dBm)
+            * 2467.0 MHz [12] (23.0 dBm)
+            * 2472.0 MHz [13] (23.0 dBm)
+            * 2484.0 MHz [14] (disabled)
+"""
 SCAN = r"Mạng\: Lab:02\:11\:22\:33\:44\:55:1:2412 MHz:78:WPA2 WPA3:(none):pair_ccmp key_mgmt_psk key_mgmt_sae"
 
 
@@ -47,6 +67,29 @@ def test_linux_adapter_and_channel_parsers():
     assert info["monitor_supported"]
     assert [c["channel"] for c in info["channels"]] == [1, 6]
     assert not linux.phy_info(PHY.replace("* monitor", "* AP"))["monitor_supported"]
+
+
+def test_tplink_decimal_frequency_and_phy_mapping(monkeypatch):
+    iw = "phy#2\n    Interface wlxe443cf40dbf2\nphy#1\n    Interface wlp2s0"
+    execute = Mock(side_effect=[iw, TPLINK_PHY, PHY])
+    monkeypatch.setattr(linux, "tool", lambda name: name)
+    monkeypatch.setattr(linux, "execute", execute)
+    usb, internal = linux.discover_adapters()
+    assert (usb["id"], usb["phy"]) == ("wlxe443cf40dbf2", "phy2")
+    assert (internal["id"], internal["phy"]) == ("wlp2s0", "phy1")
+    assert [call.args[0] for call in execute.call_args_list] == [
+        ["iw", "dev"], ["iw", "phy", "phy2", "info"], ["iw", "phy", "phy1", "info"],
+    ]
+    assert usb["monitor_supported"]
+    assert [c["frequency_mhz"] for c in usb["channels"]] == list(range(2412, 2473, 5))
+    assert all(type(c["frequency_mhz"]) is int for c in usb["channels"])
+    restricted = TPLINK_PHY.replace("(23.0 dBm)", "(23.0 dBm) (no IR)")
+    restricted += "    * 2484.5 MHz [14]\n"
+    assert linux.phy_info(restricted)["channels"][-1] == {
+        "frequency_mhz": 2472, "channel": 13, "restrictions": "(23.0 dBm) (no IR)",
+    }
+    scan = linux.parse_scan(SCAN.replace("2412 MHz", "2412.0 MHz"), usb["id"])
+    assert scan.access_points[0].metadata["frequency_mhz"] == 2412
 
 
 def test_sysfs_usb_detection(tmp_path):
@@ -132,8 +175,8 @@ def helper_commands(monkeypatch):
             if args[0] == "phy": return PHY
             if any("monitor" in a for _, a in calls if "set" in a):
                 if not any(a[-2:] == ("type", "managed") for _, a in calls):
-                    return "type monitor\nchannel 1 (2412 MHz)\n"
-            return "type managed\n"
+                    return "type monitor\nwiphy 1\nchannel 1 (2412 MHz)\n"
+            return "type managed\nwiphy 1\n"
         if name == "nmcli" and args[0] == "-g": return "yes"
         if name == "ip" and "route" in args: return "[]"
         if name == "ip" and args[0] == "-j": return '[{"flags": ["UP"]}]'
@@ -150,6 +193,26 @@ def test_monitor_lease_restores_selected_adapter(helper_commands, capsys):
     assert ("iw", ("dev", "wlx123", "set", "type", "managed")) in calls
     assert ("nmcli", ("device", "set", "wlx123", "managed", "yes")) in calls
     assert not any("wlan0" in args for _, args in calls)
+
+
+@pytest.mark.parametrize("frequency", [2412, 2484])
+def test_helper_tplink_decimal_frequency(monkeypatch, helper_commands, frequency, capsys):
+    calls, command = helper_commands
+
+    def decimal(name, *args):
+        if args == ("phy", "phy1", "info"):
+            return TPLINK_PHY
+        return command(name, *args).replace("(2412 MHz)", "(2412.0 MHz)")
+
+    monkeypatch.setattr(helper, "run", decimal)
+    if frequency == 2484:
+        with pytest.raises(ValueError, match="disabled"):
+            helper.lease("wlx123", frequency, 30)
+        assert not any("set" in args for _, args in calls)
+    else:
+        helper.lease("wlx123", frequency, 30)
+        assert capsys.readouterr().out == "READY\nRESTORED\n"
+        assert ("iw", ("dev", "wlx123", "set", "freq", "2412")) in calls
 
 
 def test_cancelled_request_does_not_enter_monitor(monkeypatch, helper_commands):
@@ -185,7 +248,7 @@ def test_monitor_setup_failures_attempt_restore(monkeypatch, helper_commands, fa
     assert ("iw", ("dev", "wlx123", "set", "type", "managed")) in calls
 
 
-@pytest.mark.parametrize("case", ["connected", "routed", "shared", "mode", "monitor", "channel"])
+@pytest.mark.parametrize("case", ["connected", "routed", "shared", "mode", "phy", "monitor", "channel"])
 def test_monitor_rejects_unsafe_context(monkeypatch, helper_commands, case):
     calls, command = helper_commands
     def unsafe(name, *args):
@@ -194,6 +257,7 @@ def test_monitor_rejects_unsafe_context(monkeypatch, helper_commands, case):
         if case == "routed" and name == "ip" and "route" in args: return '[{"dev":"wlx123"}]'
         if case == "shared" and args == ("dev",): return IW.replace("phy#0", "    Interface p2p1\nphy#0")
         if case == "mode" and args == ("dev", "wlx123", "info"): return "type AP"
+        if case == "phy" and args == ("dev", "wlx123", "info"): return "type managed\nwiphy 2\n"
         if case == "monitor" and args[0] == "phy": return PHY.replace("* monitor", "* AP")
         return value
     monkeypatch.setattr(helper, "run", unsafe)
@@ -230,9 +294,9 @@ def test_restore_verifies_link_state(helper_commands):
 
 @pytest.mark.parametrize("finish", ["normal", "stop", "cancel", "dumpcap_error", "lease_error"])
 def test_live_lifecycle_always_releases_helper(monkeypatch, tmp_path, finish):
-    adapter = {"id": "wlx123", "bus": "USB", "monitor_supported": True, "device_path": "/usb/1",
+    adapter = {"id": "wlx123", "phy": "phy1", "bus": "USB", "monitor_supported": True, "device_path": "/usb/1",
                "mac": "02:11:22:33:44:66", "channels": [{"frequency_mhz": 2412}]}
-    target = SimpleNamespace(bssid=BSSID, interface_id="wlx123", metadata={"frequency_mhz": 2412})
+    target = SimpleNamespace(bssid=BSSID, interface_id="wlx123", metadata={"frequency_mhz": "2412.0"})
     monkeypatch.setattr(live, "discover_adapters", lambda cancel: [adapter])
     monkeypatch.setattr(live, "HELPER", SimpleNamespace(is_file=lambda: True, stat=lambda: SimpleNamespace(st_uid=0, st_mode=0o644)))
     monkeypatch.setattr(live, "tool", lambda name: name)
@@ -257,6 +321,19 @@ def test_live_lifecycle_always_releases_helper(monkeypatch, tmp_path, finish):
     else:
         assert instance.run(adapter, target, 30, path, cancel, report) == path
     assert lease.stdin.closed and lease.wait.called and not instance.active
+    assert live.subprocess.Popen.call_args_list[0].args[0][-3:] == ["wlx123", "2412", "30"]
+
+
+def test_live_rejects_changed_phy_before_starting_helper(monkeypatch, tmp_path):
+    adapter = {"id": "wlx123", "phy": "phy2", "device_path": "/usb/1"}
+    target = SimpleNamespace(bssid=BSSID)
+    monkeypatch.setattr(live, "tool", lambda name: name)
+    monkeypatch.setattr(live, "discover_adapters", lambda cancel: [dict(adapter, phy="phy3")])
+    popen = Mock()
+    monkeypatch.setattr(live.subprocess, "Popen", popen)
+    with pytest.raises(ValueError, match="Adapter removed or changed"):
+        live.LiveCapture().run(adapter, target, 30, tmp_path / "capture.pcapng", threading.Event())
+    popen.assert_not_called()
 
 
 def test_evidence_quality_not_just_frame_count():
