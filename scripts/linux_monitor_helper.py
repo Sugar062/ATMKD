@@ -90,42 +90,101 @@ def restore(interface, original):
         raise RuntimeError("Restored link state/NetworkManager ownership differs from original snapshot")
 
 
+MAX_RESTARTS = 2
+
+
+def frequency_pattern(phy, frequency):
+    capabilities = run("iw", "phy", phy, "info")
+    if not re.search(r"^\s*\* monitor\s*$", capabilities, re.M):
+        raise ValueError("Driver does not advertise monitor mode")
+    pattern = rf"{frequency}(?:\.0+)? MHz"
+    channel = re.search(rf"^\s*\* {pattern} \[\d+\]([^\n]*)", capabilities, re.M)
+    if not channel or "disabled" in channel[1].lower():
+        raise ValueError("Frequency unsupported or disabled by regulatory rules")
+    return pattern
+
+
+def enter_monitor(interface, original, frequency, pattern):
+    if identity(interface) != (original["device"], original["mac"], original["phy"]):
+        raise RuntimeError("USB adapter identity changed")
+    managed = run("nmcli", "-g", "GENERAL.NM-MANAGED", "device", "show", interface).strip()
+    if managed != "no":
+        raise RuntimeError("NetworkManager has not released the selected USB adapter")
+    run("ip", "link", "set", "dev", interface, "down")
+    run("iw", "dev", interface, "set", "type", "monitor")
+    run("ip", "link", "set", "dev", interface, "up")
+    run("iw", "dev", interface, "set", "freq", str(frequency))
+    info = run("iw", "dev", interface, "info")
+    flags = json.loads(run("ip", "-j", "link", "show", "dev", interface))[0]["flags"]
+    if "UP" not in flags or not re.search(r"^\s*type monitor\s*$", info, re.M) or not re.search(
+        rf"^\s*channel \d+ \({pattern}\)", info, re.M
+    ):
+        raise RuntimeError("Monitor link/mode/frequency verification failed")
+
+
+def read_command():
+    return os.read(sys.stdin.fileno(), 1)
+
+
 def lease(interface, frequency, duration):
     if not 1 <= duration <= 300 or not 2300 <= frequency <= 7125:
         raise ValueError("Capture duration/frequency outside allowed range")
     original = snapshot(interface)
-    capabilities = run("iw", "phy", original["phy"], "info")
-    if not re.search(r"^\s*\* monitor\s*$", capabilities, re.M):
-        raise ValueError("Driver does not advertise monitor mode")
-    # Keep the isolated helper independent of the checkout. Compare whole MHz
-    # exactly, accepting only decimal representations with a zero fraction.
-    frequency_pattern = rf"{frequency}(?:\.0+)? MHz"
-    channel = re.search(rf"^\s*\* {frequency_pattern} \[\d+\]([^\n]*)", capabilities, re.M)
-    if not channel or "disabled" in channel[1].lower():
-        raise ValueError("Frequency unsupported or disabled by regulatory rules")
+    pattern = frequency_pattern(original["phy"], frequency)
     if select.select([sys.stdin], [], [], 0)[0]:
         return
+    deadline = time.monotonic() + duration + 90
+    needs_restore = False
     try:
-        run("nmcli", "device", "set", interface, "managed", "no")
-        run("ip", "link", "set", "dev", interface, "down")
-        run("iw", "dev", interface, "set", "type", "monitor")
-        run("ip", "link", "set", "dev", interface, "up")
-        run("iw", "dev", interface, "set", "freq", str(frequency))
-        info = run("iw", "dev", interface, "info")
-        if not re.search(r"^\s*type monitor\s*$", info, re.M) or not re.search(
-            rf"^\s*channel \d+ \({frequency_pattern}\)", info, re.M
-        ):
-            raise RuntimeError("Monitor mode/frequency verification failed")
-        print("READY", flush=True)
-        deadline = time.monotonic() + duration + 30
-        while time.monotonic() < deadline:
-            if select.select([sys.stdin], [], [], .25)[0]:
-                break
-            if identity(interface) != (original["device"], original["mac"], original["phy"]):
-                raise RuntimeError("USB adapter identity changed")
+        for attempt in range(1 + MAX_RESTARTS):
+            needs_restore = True
+            run("nmcli", "device", "set", interface, "managed", "no")
+            enter_monitor(interface, original, frequency, pattern)
+            print("READY", flush=True)
+            command = wait_command(interface, original, deadline)
+            if not command:
+                return
+            if command != b"R" or attempt == MAX_RESTARTS:
+                raise ValueError("Invalid or repeated monitor restart request")
+
+            restore(interface, original)
+            needs_restore = False
+            if original["managed"] == "yes":
+                wait_for_disconnected(interface, deadline)
+            print("MANAGED", flush=True)
+            command = wait_command(interface, original, deadline, scanning=True)
+            if not command:
+                return
+            if command != b"A" or deadline - time.monotonic() < duration + 5:
+                raise ValueError("Invalid or late monitor activation request")
+            if snapshot(interface) != original:
+                raise ValueError("USB adapter state changed after managed rescan")
+            pattern = frequency_pattern(original["phy"], frequency)
     finally:
-        restore(interface, original)
+        if needs_restore:
+            restore(interface, original)
         print("RESTORED", flush=True)
+
+
+def wait_for_disconnected(interface, deadline):
+    ready_by = min(deadline, time.monotonic() + 5)
+    while time.monotonic() < ready_by:
+        if run("nmcli", "-g", "GENERAL.STATE", "device", "show", interface).split()[:1] == ["30"]:
+            return
+        if select.select([sys.stdin], [], [], .1)[0]:
+            raise InterruptedError("Monitor recovery stopped while NetworkManager was starting")
+    raise RuntimeError("NetworkManager did not return USB to disconnected state")
+
+
+def wait_command(interface, original, deadline, *, scanning=False):
+    while (remaining := deadline - time.monotonic()) > 0:
+        device, mac, phy = identity(interface)
+        # NetworkManager may temporarily randomize MAC during a managed scan.
+        if (device, phy) != (original["device"], original["phy"]) or (not scanning and mac != original["mac"]):
+            raise RuntimeError("USB adapter identity changed")
+        if select.select([sys.stdin], [], [], min(.25, remaining))[0]:
+            return read_command()
+    raise RuntimeError("Monitor lease expired")
 
 
 def interrupted(signum, frame):
@@ -134,9 +193,9 @@ def interrupted(signum, frame):
 
 def main():
     import fcntl
-    if os.geteuid() != 0 or len(sys.argv) != 4:
-        raise PermissionError("Run installed helper through pkexec: interface frequency duration")
-    interface, frequency, duration = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+    if os.geteuid() != 0 or len(sys.argv) != 5 or sys.argv[1] != "--session-v2":
+        raise PermissionError("Run installed helper through pkexec: --session-v2 interface frequency duration")
+    interface, frequency, duration = sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
     # One lease prevents two windows/processes from racing on the same USB radio.
     with open("/run/secure-wave-monitor.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

@@ -17,6 +17,7 @@ from collector.reader import tool
 
 logger = logging.getLogger(__name__)
 READINESS_SECONDS = 5
+MAX_RESTARTS = 2
 HELPER = Path("/usr/local/lib/secure-wave/linux_monitor_helper.py")
 
 
@@ -62,17 +63,10 @@ class LiveCapture:
         self.active = True
         self.stop.clear()
         try:
-            for attempt in (1, 2):
-                report("Checking selected AP on the USB adapter")
-                self._verify_target(adapter, target, frequency, cancel)
-                try:
-                    self._capture_attempt(adapter, frequency, duration, args, path, cancel, report)
-                    return path
-                except ReceiveNotReady as exc:
-                    if attempt == 2:
-                        raise
-                    logger.warning("%s; reinitializing USB monitor once", exc)
-                    report("USB receive path did not start; restoring and retrying monitor setup once")
+            report("Checking selected AP on the USB adapter")
+            self._verify_target(adapter, target, frequency, cancel)
+            self._capture_session(adapter, target, frequency, duration, args, path, cancel, report)
+            return path
         finally:
             self.active = False
 
@@ -91,46 +85,52 @@ class LiveCapture:
         logger.info("USB rescan confirmed target on %s (%s, %s, %d MHz)",
                     current["id"], current["phy"], current.get("driver"), frequency)
 
-    def _capture_attempt(self, adapter, frequency, duration, args, path, cancel, report):
+    def _capture_session(self, adapter, target, frequency, duration, args, path, cancel, report):
         with ExitStack() as resources:
             errors = resources.enter_context(tempfile.TemporaryFile())
             probe_folder = resources.enter_context(tempfile.TemporaryDirectory(dir=path.parent))
-            ready, restored = threading.Event(), threading.Event()
+            ready, managed, restored = threading.Event(), threading.Event(), threading.Event()
             report("Authorizing monitor mode on the selected USB adapter")
-            lease = subprocess.Popen([tool("pkexec"), "/usr/bin/python3", "-I", str(HELPER),
+            lease = subprocess.Popen([tool("pkexec"), "/usr/bin/python3", "-I", str(HELPER), "--session-v2",
                                       adapter["id"], str(frequency), str(duration)],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors)
             def monitor_messages():
                 for line in lease.stdout:
                     if line.strip() == b"READY":
                         ready.set()
+                    elif line.strip() == b"MANAGED":
+                        managed.set()
                     elif line.strip() == b"RESTORED":
                         restored.set()
 
             threading.Thread(target=monitor_messages, daemon=True).start()
             try:
-                deadline = time.monotonic() + 60
-                while not ready.is_set() and lease.poll() is None and time.monotonic() < deadline:
-                    if cancel.is_set() or self.stop.is_set():
-                        raise InterruptedError("Capture cancelled before monitor setup completed")
-                    time.sleep(.1)
-                if not ready.is_set():
-                    raise RuntimeError("Monitor setup did not reach READY")
-                logger.info("Monitor verified by helper on %s (%s, %d MHz)", adapter["id"], adapter["phy"], frequency)
-                report("Checking monitor reception for the selected AP")
-                before = receive_count(adapter["id"])
                 probe = args.copy()
                 probe[probe.index("-a") + 1] = f"duration:{READINESS_SECONDS}"
                 probe[probe.index("-c") + 1] = "1"
                 probe[-1] = str(Path(probe_folder) / "probe.pcapng")
-                packets = self._dumpcap(probe, lease, READINESS_SECONDS, cancel, report, phase="readiness")
-                after = receive_count(adapter["id"])
-                received = after - before if after is not None and before is not None else None
-                logger.info("USB monitor readiness: target beacons=%d interface RX delta=%s", packets, received)
-                if not packets:
-                    if received == 0:
-                        raise ReceiveNotReady("Monitor initialization: USB RX counter did not advance and no target Beacon was received")
-                    raise ValueError("NO_EVIDENCE: monitor did not receive a Beacon from the selected AP during readiness")
+                for attempt in range(1 + MAX_RESTARTS):
+                    wait_for_helper(lease, ready, cancel, self.stop, "READY", 30 if attempt else 60)
+                    logger.info("Monitor verified on %s (%s, %d MHz), attempt %d",
+                                adapter["id"], adapter["phy"], frequency, attempt + 1)
+                    report("Checking monitor reception for the selected AP")
+                    before = receive_count(adapter["id"])
+                    packets = self._dumpcap(probe, lease, READINESS_SECONDS, cancel, report, phase="readiness")
+                    after = receive_count(adapter["id"])
+                    received = after - before if after is not None and before is not None else None
+                    logger.info("USB monitor readiness: target beacons=%d interface RX delta=%s", packets, received)
+                    if packets:
+                        break
+                    if attempt == MAX_RESTARTS:
+                        raise ValueError("NO_EVIDENCE: no Beacon from the selected AP after monitor checks and two USB restarts")
+                    logger.info("Requesting managed recovery %d in the current helper session", attempt + 1)
+                    ready.clear()
+                    managed.clear()
+                    send_command(lease, b"R", cancel, self.stop)
+                    report("USB restored for a fresh check of the selected AP")
+                    wait_for_helper(lease, managed, cancel, self.stop, "MANAGED", 45)
+                    self._verify_target(adapter, target, frequency, cancel)
+                    send_command(lease, b"A", cancel, self.stop)
                 packets = self._dumpcap(args, lease, duration, cancel, report, phase="capture", path=path)
                 if not packets:
                     raise ValueError("NO_EVIDENCE: monitor readiness passed but no target Beacon was received during collection")
@@ -147,7 +147,7 @@ class LiveCapture:
                         lease.stdout.close()
                 if lease.returncode:
                     raise RuntimeError(f"Monitor helper exit {lease.returncode}: {read_stderr(errors)}")
-                if ready.is_set() and not restored.wait(timeout=1):
+                if (ready.is_set() or managed.is_set()) and not restored.wait(timeout=1):
                     raise RuntimeError("Adapter restoration was not acknowledged; inspect adapter state")
                 if restored.is_set():
                     logger.info("Monitor helper confirmed restoration of %s", adapter["id"])
@@ -188,10 +188,6 @@ class LiveCapture:
             return int(match[1])
 
 
-class ReceiveNotReady(RuntimeError):
-    """Monitor settings applied, but the interface did not receive any frames."""
-
-
 def receive_count(interface):
     try:
         return int((Path("/sys/class/net") / interface / "statistics/rx_packets").read_text())
@@ -203,3 +199,23 @@ def read_stderr(handle):
     handle.seek(0, os.SEEK_END)
     handle.seek(max(0, handle.tell() - 8000))
     return handle.read().decode("utf-8", "replace").strip()
+
+
+def wait_for_helper(lease, event, cancel, stop, state, timeout):
+    deadline = time.monotonic() + timeout
+    while not event.is_set() and lease.poll() is None and time.monotonic() < deadline:
+        if cancel.is_set() or stop.is_set():
+            raise InterruptedError(f"Capture cancelled while waiting for monitor helper {state}")
+        time.sleep(.1)
+    if not event.is_set():
+        raise RuntimeError(f"Monitor helper did not reach {state}")
+
+
+def send_command(lease, command, cancel, stop):
+    if cancel.is_set() or stop.is_set():
+        raise InterruptedError("Capture stopped before monitor recovery")
+    try:
+        lease.stdin.write(command)
+        lease.stdin.flush()
+    except BrokenPipeError:
+        raise RuntimeError("Monitor helper exited before it could recover the USB adapter") from None

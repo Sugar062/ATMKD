@@ -45,7 +45,7 @@ Không dùng `sudo python app.py`, không chmod 777, không cấp capabilities c
 
 ## Quyền đổi monitor mode
 
-GUI gọi `pkexec /usr/bin/python3 -I /usr/local/lib/secure-wave/linux_monitor_helper.py IFACE FREQ SECONDS`. Polkit có thể yêu cầu mật khẩu quản trị khi Start Capture. Không có lệnh tùy ý hoặc đường dẫn output nào được truyền vào helper. Helper được cài root:root 0644 trong thư mục root:root 0755; `-I` không import mã Python từ repository hay PYTHONPATH.
+GUI gọi `pkexec /usr/bin/python3 -I /usr/local/lib/secure-wave/linux_monitor_helper.py --session-v2 IFACE FREQ SECONDS`. Polkit có thể yêu cầu xác thực quản trị một lần khi bắt đầu phiên. Việc khởi tạo lại USB và khôi phục đều nằm trong phiên này. Không có lệnh tùy ý hoặc đường dẫn output nào được truyền vào helper. Helper được cài root:root 0644 trong thư mục root:root 0755; `-I` không import mã Python từ repository hay PYTHONPATH.
 
 Helper chỉ nhận một USB Wi-Fi rời, ở managed mode, chưa kết nối và không có route IPv4/IPv6. Từ chối radio có nhiều interface. Lưu mode, link flags, MAC, sysfs device identity và NetworkManager ownership. Chỉ đổi interface đã chọn, xác minh monitor/frequency, trả adapter về managed và ownership ban đầu khi EOF, hết hạn, có lỗi hoặc signal xử lý được. GUI đợi cleanup khi đóng. Không thể khôi phục thiết bị đã bị rút, mất điện, kernel treo hoặc helper bị SIGKILL; xem bài recovery trong Hardware Test.
 

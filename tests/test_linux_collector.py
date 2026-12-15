@@ -1,6 +1,7 @@
 """Synthetic Linux outputs/processes: these tests never change a real adapter."""
 import io
 import json
+from queue import Queue
 from pathlib import Path
 from types import SimpleNamespace
 import threading
@@ -166,6 +167,7 @@ def test_live_args_are_beacon_only_and_bounded(monkeypatch, tmp_path):
 @pytest.fixture
 def helper_commands(monkeypatch):
     calls = []
+    monkeypatch.setattr(helper, "read_command", lambda: b"")
     monkeypatch.setattr(helper, "identity", lambda interface: ("/usb/1", "02:11:22:33:44:66", "phy1"))
     def command(name, *args):
         calls.append((name, args))
@@ -173,11 +175,15 @@ def helper_commands(monkeypatch):
         if name == "iw" and args[-1] == "link": return "Not connected."
         if name == "iw" and args[-1] == "info":
             if args[0] == "phy": return PHY
-            if any("monitor" in a for _, a in calls if "set" in a):
-                if not any(a[-2:] == ("type", "managed") for _, a in calls):
-                    return "type monitor\nwiphy 1\nchannel 1 (2412 MHz)\n"
+            mode_changes = [a[-1] for tool, a in calls if tool == "iw" and a[-2:-1] == ("type",)
+                            and "set" in a]
+            if mode_changes and mode_changes[-1] == "monitor":
+                return "type monitor\nwiphy 1\nchannel 1 (2412 MHz)\n"
             return "type managed\nwiphy 1\n"
-        if name == "nmcli" and args[0] == "-g": return "yes"
+        if name == "nmcli" and args[0] == "-g":
+            if args[1] == "GENERAL.STATE":
+                return "30 (disconnected)"
+            return next((a[-1] for _, a in reversed(calls) if a[-2:-1] == ("managed",)), "yes")
         if name == "ip" and "route" in args: return "[]"
         if name == "ip" and args[0] == "-j": return '[{"flags": ["UP"]}]'
         return ""
@@ -241,7 +247,7 @@ def test_monitor_setup_failures_attempt_restore(monkeypatch, helper_commands, fa
     monkeypatch.setattr(helper, "run", fail)
     if failure == "unplug":
         monkeypatch.setattr(helper.select, "select", lambda *args: ([], [], []))
-        identities = iter([("/usb/1", "02:11:22:33:44:66", "phy1"), ("/usb/other", "changed", "phy9"), ("/usb/1", "02:11:22:33:44:66", "phy1")])
+        identities = iter([("/usb/1", "02:11:22:33:44:66", "phy1")] * 2 + [("/usb/other", "changed", "phy9"), ("/usb/1", "02:11:22:33:44:66", "phy1")])
         monkeypatch.setattr(helper, "identity", lambda interface: next(identities))
     with pytest.raises((RuntimeError, PermissionError)):
         helper.lease("wlx123", 2412, 30)
@@ -350,25 +356,71 @@ def test_live_rejects_changed_phy_before_starting_helper(monkeypatch, tmp_path):
     popen.assert_not_called()
 
 
-@pytest.mark.parametrize("error,attempts", [
-    (live.ReceiveNotReady("no USB RX"), 2),
-    (ValueError("NO_EVIDENCE"), 1),
-    (RuntimeError("dumpcap failed"), 1),
-])
-def test_capture_retries_only_receive_initialization(monkeypatch, tmp_path, error, attempts):
-    adapter = {"id": "wlx123", "bus": "USB"}
+@pytest.mark.parametrize("beacon_counts", [[0, 1, 12], [0, 0, 0]])
+def test_live_restarts_over_same_helper_pipe(monkeypatch, tmp_path, beacon_counts):
+    adapter = {"id": "wlx123", "phy": "phy1", "bus": "USB"}
     target = SimpleNamespace(bssid=BSSID, interface_id="wlx123", metadata={"frequency_mhz": 2412})
     instance = live.LiveCapture()
+    monkeypatch.setattr(instance, "_verify_target", Mock())
+    monkeypatch.setattr(instance, "_dumpcap", Mock(side_effect=beacon_counts))
+    # An increasing RX counter does not establish reception of the target Beacon.
+    monkeypatch.setattr(live, "receive_count", Mock(side_effect=range(6)))
     monkeypatch.setattr(live, "tool", lambda name: name)
     monkeypatch.setattr(live, "HELPER", SimpleNamespace(is_file=lambda: True, stat=lambda: SimpleNamespace(st_uid=0, st_mode=0o644)))
-    verify = Mock()
-    capture = Mock(side_effect=error)
-    monkeypatch.setattr(instance, "_verify_target", verify)
-    monkeypatch.setattr(instance, "_capture_attempt", capture)
-    with pytest.raises(type(error), match=str(error)):
-        instance.run(adapter, target, 30, tmp_path / "capture.pcapng", threading.Event())
-    assert verify.call_count == capture.call_count == attempts
+    messages = Queue()
+    messages.put(b"READY\n")
+
+    def close():
+        messages.put(b"RESTORED\n")
+        messages.put(None)
+
+    stdin = Mock()
+    stdin.write.side_effect = lambda data: messages.put(b"MANAGED\n" if data == b"R" else b"READY\n")
+    stdin.close.side_effect = close
+    lease = Mock(stdin=stdin, stdout=iter(messages.get, None), returncode=0)
+    lease.poll.return_value = None
+    launch = Mock(return_value=lease)
+    monkeypatch.setattr(live.subprocess, "Popen", launch)
+    path = tmp_path / "capture.pcapng"
+    if beacon_counts[-1]:
+        assert instance.run(adapter, target, 30, path, threading.Event()) == path
+        assert instance._dumpcap.call_args.kwargs["phase"] == "capture"
+    else:
+        with pytest.raises(ValueError, match="NO_EVIDENCE"):
+            instance.run(adapter, target, 30, path, threading.Event())
+    launch.assert_called_once()
+    recovery_count = beacon_counts.count(0) - (not beacon_counts[-1])
+    assert [call.args[0] for call in stdin.write.call_args_list] == [b"R", b"A"] * recovery_count
+    assert instance._verify_target.call_count == recovery_count + 1
+    stdin.close.assert_called_once()
     assert not instance.active
+
+
+@pytest.mark.parametrize("commands,raises,ready", [
+    ([b"R", b"A", b""], False, 2),
+    ([b"R", b""], False, 1),
+    ([b"R", b"A", b"R", b"A", b"R"], True, 3),
+    ([b"?"], True, 1),
+])
+def test_helper_only_restarts_selected_radio_within_one_lease(
+    monkeypatch, helper_commands, commands, raises, ready, capsys
+):
+    calls, _ = helper_commands
+    monkeypatch.setattr(helper, "read_command", Mock(side_effect=commands))
+    monkeypatch.setattr(helper.select, "select", Mock(
+        side_effect=[([], [], [])] + [([helper.sys.stdin], [], [])] * len(commands)
+    ))
+    if raises:
+        with pytest.raises(ValueError, match="restart request"):
+            helper.lease("wlx123", 2412, 30)
+    else:
+        helper.lease("wlx123", 2412, 30)
+    notices = capsys.readouterr().out.splitlines()
+    assert notices.count("READY") == ready and notices[-1] == "RESTORED"
+    assert notices.count("MANAGED") == commands.count(b"A") + (commands[-2:] == [b"R", b""])
+    assert calls.count(("nmcli", ("device", "set", "wlx123", "managed", "no"))) == ready
+    assert calls.count(("nmcli", ("device", "set", "wlx123", "managed", "yes"))) == ready
+    assert calls.count(("iw", ("dev", "wlx123", "set", "freq", "2412"))) == ready
 
 
 def test_evidence_quality_not_just_frame_count():
