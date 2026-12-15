@@ -83,9 +83,9 @@ class HistoryPage(Page):
         for label, action in [("View Assessment", self.view_capture), ("Open Folder", self.open_capture),
                               ("Export Assessment", self.export_capture), ("Analyze with AI", self.analyze_capture)]:
             ttk.Button(actions, text=label, command=action).pack(side="left", padx=3)
-        columns = ("Wi-Fi Name", "Assessment Date", "Security Protocol", "Capture Source",
+        columns = ("Wi-Fi Name", "Assessment Date", "Assessment Mode", "Security Protocol", "Capture Source",
                    "Frame Count", "Evidence Status", "AI Status", "Risk Level")
-        self.capture_table = tree(parent, columns, [180, 155, 115, 120, 85, 150, 185, 95])
+        self.capture_table = tree(parent, columns, [180, 155, 100, 115, 120, 85, 150, 185, 95])
         self.capture_table.bind("<Double-1>", lambda event: self.view_capture())
         self.records = []
         self.capture_rows = {}
@@ -105,7 +105,7 @@ class HistoryPage(Page):
         query, quality = self.capture_query.get().strip().casefold(), self.capture_filter.get()
 
         def fields(row):
-            return (row.name.casefold(), row.sort_date, row.protocol.casefold(), row.source.casefold(),
+            return (row.name.casefold(), row.sort_date, row.mode.casefold(), row.protocol.casefold(), row.source.casefold(),
                     row.frames, row.quality, row.ai_status.casefold(), row.risk)
 
         column, descending = self.capture_sort
@@ -116,7 +116,7 @@ class HistoryPage(Page):
                 continue
             key = str(row.folder)
             self.capture_rows[key] = row
-            table.insert("", "end", iid=key, values=(row.name, local_time(row.date), row.protocol,
+            table.insert("", "end", iid=key, values=(row.name, local_time(row.date), row.mode, row.protocol,
                          row.source.replace("_", " ").title(), row.frames, row.quality,
                          row.ai_status, row.risk.replace("_", " ").title() or "—"))
         if selected and selected[0] in self.capture_rows:

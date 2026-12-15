@@ -2,15 +2,19 @@
 import re
 
 from collector.classification import NAMES
-from collector.scope import CAPTURE_LIMITATIONS, LIVE_LIMITATIONS, SHARING_LIMITATION
+from collector.scope import ADVANCED_LIMITATIONS, CAPTURE_LIMITATIONS, LIVE_LIMITATIONS, SHARING_LIMITATION
+from collector.management import EVENT_FIELDS
 from collector.security import FIELDS, AKM, CIPHER
 from processing.technical_rules import AKMS, CIPHERS
+from processing.connected import LIMITATIONS as CONNECTED_LIMITATIONS, PASSIVE_UNAVAILABLE, validate_connected
+from ai_core.input import schema
+from jsonschema import Draft202012Validator
 
 SUITES = set(AKMS + CIPHERS)
 CAPABILITIES = {"ht", "vht", "he_mac", "he_phy", "he_advertised"}
 FEATURES = set(FIELDS) | SUITES | {"security_protocol", "advertised_channel", "wps_advertisement"}
-MISSING = FEATURES | {"password_strength", "firmware", "router_admin_state", "wps_pin_enabled"}
-LIMITATIONS = {*CAPTURE_LIMITATIONS, *LIVE_LIMITATIONS, SHARING_LIMITATION}
+MISSING = FEATURES | {"password_strength", "firmware", "router_admin_state", "wps_pin_enabled", "connection_events", "negotiated_security", "advertised_security"}
+LIMITATIONS = {*CAPTURE_LIMITATIONS, *LIVE_LIMITATIONS, *ADVANCED_LIMITATIONS, *CONNECTED_LIMITATIONS, PASSIVE_UNAVAILABLE, SHARING_LIMITATION}
 REFERENCE = re.compile(r"(?:advertisement-[0-9]{1,5}|observation-[0-9]{1,3}-[0-9]{1,6})")
 
 
@@ -48,6 +52,9 @@ def validate_capture_egress(evidence):
         raise ValueError("Unrecognized band value")
     if set(evidence["limitations"]) - LIMITATIONS:
         raise ValueError("Unrecognized capture limitation text")
+    if connected := evidence.get("connected"):
+        Draft202012Validator(schema("compact_input.schema.json")["$defs"]["connected"]).validate(connected)
+        validate_connected(connected)
     refs = []
     for variant in evidence["advertised_security"]:
         refs.append(variant["evidence_id"])
@@ -58,13 +65,13 @@ def validate_capture_egress(evidence):
         raise ValueError("Negotiated security is outside the capture projection")
     for event in observations["connection_events"]:
         refs.extend(event["evidence_refs"])
-        validate_feature_values(event["features"], FEATURES)
+        validate_feature_values(event["features"], FEATURES | set(EVENT_FIELDS))
     if any(not REFERENCE.fullmatch(ref) for ref in refs):
         raise ValueError("Unrecognized capture reference")
     for group in evidence["missing_information"]:
         if set(group) != {"reason", "fields"} or group["reason"] not in {
             "not observed or unsupported", "not obtainable from passive advertisements",
-            "not_observed", "unsupported", "malformed", "not_applicable", "unknown",
+            "not_observed", "unsupported", "malformed", "not_applicable", "unknown", "insufficient_exchange_evidence",
         } or set(group["fields"]) - MISSING:
             raise ValueError("Unexpected missing-evidence metadata")
     known_conflicts = {"features." + key for key in FEATURES | {"ssid"}} | {

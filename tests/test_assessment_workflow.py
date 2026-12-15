@@ -9,6 +9,8 @@ from unittest.mock import Mock
 import pytest
 
 from application.wifi_evidence import workflow
+from application.wifi_evidence.library import AssessmentLibrary
+from application.wifi_evidence.storage import AssessmentStorage, FAILED_DIR, STAGING_DIR
 from collector import linux
 from tests.test_linux_collector import SCAN
 from tests.wifi_evidence.fixtures import synthetic_row
@@ -37,7 +39,8 @@ def test_private_run_and_replay(offline, tmp_path, monkeypatch):
     result = workflow.assess(USB, AP, threading.Event(), stages.append, root=tmp_path)
     folder = result["folder"]
     assert stages == ["Preparing Capture", "Collecting Evidence · test", "Extracting Security Features",
-                      "Building Compact Evidence", "Retrieving Knowledge", "AI Input Ready"]
+                      "Building Compact Evidence", "Retrieving Knowledge", "Saving Assessment files",
+                      "Checking Assessment files", "Publishing Assessment", "AI Input Ready"]
     assert result["ai_status"] == "AI Model Not Configured"
     assert folder.stat().st_mode & 0o777 == 0o700
     def read(name):
@@ -62,12 +65,15 @@ def test_private_run_and_replay(offline, tmp_path, monkeypatch):
     assert read("ai_output.json") == provider.analyze.return_value
     provider.analyze.side_effect = RuntimeError("private")
     second = workflow.assess(USB, AP, threading.Event(), stages.append, root=tmp_path)
-    assert second["folder"] != folder and second["ai_status"] == "AI analysis failed"
+    assert second["folder"] != folder and second["ai_status"] == "AI Input Ready"
+    # New dataset collection does not invoke a configured provider.
+    provider.analyze.assert_called_once_with(**payload)
+    assert workflow.analyze_saved(second["folder"]) == "AI analysis failed"
     assert not (second["folder"] / "ai_output.json").exists()
     assert (second["folder"] / "ai_input.json").exists()
 
 
-@pytest.mark.parametrize("failure", ["wrong_ap", "cancel", "capture", "schema"])
+@pytest.mark.parametrize("failure", ["wrong_ap", "cancel", "capture", "schema", "tshark"])
 def test_no_publication_on_failure(offline, tmp_path, monkeypatch, failure):
     cancel = threading.Event()
     if failure == "wrong_ap":
@@ -77,12 +83,92 @@ def test_no_publication_on_failure(offline, tmp_path, monkeypatch, failure):
         monkeypatch.setattr(workflow.LiveCapture, "run", Mock(side_effect=RuntimeError("restore failed")))
     elif failure == "schema":
         monkeypatch.setattr("application.wifi_evidence.service.build_compact_evidence", lambda full: {})
+    elif failure == "tshark":
+        offline.read.side_effect = RuntimeError("TShark could not read fixture")
     else:
         cancel.set()
     from jsonschema import ValidationError
     with pytest.raises((InterruptedError, ValueError, RuntimeError, ValidationError)):
         workflow.assess(USB, AP, cancel, lambda text: None, root=tmp_path)
-    assert not list(tmp_path.rglob("*.json"))
+    (diagnostic,) = tmp_path.rglob("*.json")
+    assert diagnostic.name == "failure.json" and diagnostic.parent.parent == tmp_path / FAILED_DIR
+    failure_record = json.loads(diagnostic.read_text())
+    assert failure_record["status"] == ("cancelled" if failure == "cancel" else "failed")
+    assert failure_record["reason"]
+    assert not list((tmp_path / STAGING_DIR).iterdir())
+
+
+@pytest.mark.parametrize("header_only", [False, True])
+def test_empty_capture_is_archived_without_ai_input(tmp_path, monkeypatch, header_only):
+    import io
+    from collector.passive_capture import StreamResult, reduce_stream
+    from tests.wifi_evidence.passive_packets import classic
+
+    def empty_capture(adapter, ap, duration, path, cancel, report):
+        with path.open("wb") as handle:
+            if header_only:
+                reduce_stream(io.BytesIO(classic()), handle, ap.bssid, StreamResult())
+
+    monkeypatch.setattr(workflow.LiveCapture, "run", staticmethod(empty_capture))
+    if header_only and not shutil.which("tshark"):
+        pytest.skip("TShark required for the header-only PCAPNG fixture")
+    with pytest.raises(ValueError, match="NO_EVIDENCE") as exc:
+        workflow.assess(USB, AP, threading.Event(), lambda stage: None, root=tmp_path)
+    assert "Extracting Security Features" in exc.value.assessment_detail
+    (attempt,) = (tmp_path / FAILED_DIR).iterdir()
+    assert {path.name for path in attempt.iterdir()} == {"capture.pcapng", "failure.json"}
+    assert bool((attempt / "capture.pcapng").stat().st_size) is header_only
+
+
+def test_staging_invisible_until_publish_and_old_data_unchanged(offline, tmp_path, monkeypatch):
+    import hashlib
+    storage = AssessmentStorage(tmp_path / "cfg.json", default=tmp_path / "Assessments", legacy=tmp_path / "Legacy")
+    library = AssessmentLibrary(storage)
+    root = storage.location
+    first = workflow.assess(USB, AP, threading.Event(), lambda stage: None, root=root)["folder"]
+    old_hashes = {path: hashlib.sha256(path.read_bytes()).digest() for path in first.iterdir()}
+    observed = []
+
+    def progress(stage):
+        if stage == "Checking Assessment files":
+            (staged,) = (root / STAGING_DIR).iterdir()
+            assert len(list(staged.iterdir())) == 6
+            assert [record.folder for record in library.records()[0]] == [first]
+            observed.append(staged.name)
+
+    result = workflow.assess(USB, AP, threading.Event(), progress, root=root)
+    assert observed == [result["folder"].name]
+    assert {record.folder for record in library.records()[0]} == {first, result["folder"]}
+    assert {path: hashlib.sha256(path.read_bytes()).digest() for path in first.iterdir()} == old_hashes
+
+    def cancel_at_publish(stage):
+        if stage == "Checking Assessment files":
+            cancel.set()
+
+    cancel = threading.Event()
+    with pytest.raises(InterruptedError):
+        workflow.assess(USB, AP, cancel, cancel_at_publish, root=root)
+    (attempt,) = (root / FAILED_DIR).iterdir()
+    assert (attempt / "manifest.json").exists()
+    assert {record.folder for record in library.records()[0]} == {first, result["folder"]}
+    assert {path: hashlib.sha256(path.read_bytes()).digest() for path in first.iterdir()} == old_hashes
+
+
+def test_write_failure_preserves_partial_staging_and_reason(offline, tmp_path, monkeypatch):
+    write = workflow.write_json
+
+    def interrupted_write(path, value):
+        if path.name == "compact_evidence.json":
+            raise OSError("simulated write failure")
+        return write(path, value)
+
+    monkeypatch.setattr(workflow, "write_json", interrupted_write)
+    with pytest.raises(OSError, match="simulated write failure"):
+        workflow.assess(USB, AP, threading.Event(), lambda stage: None, root=tmp_path)
+    (attempt,) = (tmp_path / FAILED_DIR).iterdir()
+    assert {path.name for path in attempt.iterdir()} == {"capture.pcapng", "full_evidence.json", "failure.json"}
+    assert json.loads((attempt / "failure.json").read_text())["stage"] == "Saving Assessment files"
+    assert not list((tmp_path / STAGING_DIR).iterdir())
 
 
 @pytest.mark.skipif(not (shutil.which("text2pcap") and shutil.which("tshark")), reason="Wireshark tools required")
@@ -107,7 +193,7 @@ def test_tk_scanner_to_results_with_offline_beacon(monkeypatch, tmp_path):
     monkeypatch.setattr(linux, "tool", lambda name: name)
     command = Mock(return_value=SCAN)
     monkeypatch.setattr(linux, "execute", command)
-    monkeypatch.setattr(scanner.messagebox, "askyesno", lambda *args, **kwargs: True)
+    monkeypatch.setattr(scanner, "assessment_dialog", lambda *args: (60, None))
     errors = []
     monkeypatch.setattr(scanner.messagebox, "showerror", lambda title, msg, **kw: errors.append(msg))
     try:

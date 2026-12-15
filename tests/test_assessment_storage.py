@@ -32,7 +32,7 @@ def test_folder_name(tmp_path, ssid, hidden, expected, monkeypatch):
     monkeypatch.setattr("application.wifi_evidence.storage.uuid4", lambda: type("UID", (), {"hex": "a8f21c000"})())
     folder = create_assessment_folder(tmp_path, ssid, hidden=hidden, now=NOW)
     stamp = NOW.astimezone().strftime("%Y-%m-%d_%H-%M-%S")
-    assert folder.name == f"{expected}__{stamp}__a8f21c"
+    assert folder.name == f"{expected}__Passive__{stamp}__a8f21c"
     assert folder.parent == tmp_path
     assert safe_ssid(ssid, hidden=hidden) == expected
 

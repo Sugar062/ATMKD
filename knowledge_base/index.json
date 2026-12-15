@@ -491,6 +491,297 @@
           "id": "NIST30"
         }
       ]
+    },
+    {
+      "id": "wifi.association_observations",
+      "topic": "wifi.association_observations",
+      "file": "topics/association_observations.md",
+      "sources": [
+        {
+          "id": "IEEE-802.11-2024",
+          "title": "IEEE 802.11-2024",
+          "version": "2024 base standard",
+          "section": "Management frame formats; clause numbers not independently verified",
+          "status": "published",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/"
+        },
+        {
+          "id": "RFC8110",
+          "title": "Opportunistic Wireless Encryption",
+          "version": "RFC 8110 (2017)",
+          "section": "§§4.2–4.5; example of discovery, association and post-association as distinct stages",
+          "status": "published informational RFC",
+          "url": "https://www.rfc-editor.org/rfc/rfc8110.html#section-4.3"
+        },
+        {
+          "id": "WIRESHARK-WLAN",
+          "title": "Wireshark WLAN field reference",
+          "version": "IEEE 802.11 WLAN display fields",
+          "section": "wlan.fixed.auth.alg, status_code, reason_code, category_code and action_code",
+          "status": "maintained dissector reference; fields vary by release",
+          "url": "https://www.wireshark.org/docs/dfref/w/wlan.html"
+        }
+      ]
+    },
+    {
+      "id": "wifi.disconnect_observations",
+      "topic": "wifi.disconnect_observations",
+      "file": "topics/disconnect_observations.md",
+      "sources": [
+        {
+          "id": "IEEE-802.11-2024",
+          "title": "IEEE 802.11-2024",
+          "version": "2024 base standard",
+          "section": "Management frame formats; clause numbers not independently verified",
+          "status": "published",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/"
+        },
+        {
+          "id": "WIRESHARK-WLAN",
+          "title": "Wireshark WLAN field reference",
+          "version": "IEEE 802.11 WLAN display fields",
+          "section": "wlan.fixed.auth.alg, status_code, reason_code, category_code and action_code",
+          "status": "maintained dissector reference; fields vary by release",
+          "url": "https://www.wireshark.org/docs/dfref/w/wlan.html"
+        }
+      ]
+    },
+    {
+      "id": "evidence.advanced_management",
+      "topic": "evidence.advanced_management",
+      "file": "topics/advanced_management.md",
+      "sources": [
+        {
+          "id": "IEEE-802.11-2024",
+          "title": "IEEE 802.11-2024",
+          "version": "2024 base standard",
+          "section": "Management frame formats; clause numbers not independently verified",
+          "status": "published",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/"
+        },
+        {
+          "id": "RFC8110",
+          "title": "Opportunistic Wireless Encryption",
+          "version": "RFC 8110 (2017)",
+          "section": "§§4.2–4.5; example of discovery, association and post-association as distinct stages",
+          "status": "published informational RFC",
+          "url": "https://www.rfc-editor.org/rfc/rfc8110.html#section-4.3"
+        },
+        {
+          "id": "WIRESHARK-WLAN",
+          "title": "Wireshark WLAN field reference",
+          "version": "IEEE 802.11 WLAN display fields",
+          "section": "wlan.fixed.auth.alg, status_code, reason_code, category_code and action_code",
+          "status": "maintained dissector reference; fields vary by release",
+          "url": "https://www.wireshark.org/docs/dfref/w/wlan.html"
+        }
+      ]
+    },
+    {
+      "id": "wifi.negotiated_connection",
+      "topic": "wifi.negotiated_connection",
+      "file": "topics/connected_negotiated_connection.md",
+      "sources": [
+        {
+          "id": "IEEE",
+          "title": "IEEE 802.11",
+          "version": "802.11-2024",
+          "section": "RSN and association; clause numbering not independently verified",
+          "status": "published base standard",
+          "url": "https://standards.ieee.org/ieee/802.11/10548/"
+        },
+        {
+          "id": "WPA",
+          "title": "wpa_supplicant D-Bus API",
+          "version": "upstream API reference",
+          "section": "Interface State, CurrentBSS, and CurrentAuthMode",
+          "status": "implementation documentation",
+          "url": "https://w1.fi/wpa_supplicant/devel/dbus.html"
+        }
+      ]
+    },
+    {
+      "id": "network.dhcp",
+      "topic": "network.dhcp",
+      "file": "topics/connected_dhcp.md",
+      "sources": [
+        {
+          "id": "IETF",
+          "title": "Dynamic Host Configuration Protocol",
+          "version": "RFC 2131, 1997",
+          "section": "§§3.1 and 7",
+          "status": "Standards Track; updated by later RFCs",
+          "url": "https://www.rfc-editor.org/rfc/rfc2131.html#section-7"
+        },
+        {
+          "id": "IETF6",
+          "title": "Dynamic Host Configuration Protocol for IPv6",
+          "version": "RFC 9915, 2026",
+          "section": "Security Considerations",
+          "status": "Standards Track; obsoletes RFC 8415",
+          "url": "https://www.rfc-editor.org/rfc/rfc9915.html"
+        }
+      ]
+    },
+    {
+      "id": "network.dns",
+      "topic": "network.dns",
+      "file": "topics/connected_dns.md",
+      "sources": [
+        {
+          "id": "IETF",
+          "title": "DNS Security Introduction and Requirements",
+          "version": "RFC 4033, 2005",
+          "section": "§§3–4",
+          "status": "Standards Track; updated by later RFCs",
+          "url": "https://www.rfc-editor.org/rfc/rfc4033.html#section-3"
+        }
+      ]
+    },
+    {
+      "id": "network.ipv6",
+      "topic": "network.ipv6",
+      "file": "topics/connected_ipv6.md",
+      "sources": [
+        {
+          "id": "IETF",
+          "title": "Neighbor Discovery for IP version 6 (IPv6)",
+          "version": "RFC 4861, 2007",
+          "section": "§§4.2 and 11",
+          "status": "Standards Track; updated by later RFCs",
+          "url": "https://www.rfc-editor.org/rfc/rfc4861.html#section-11"
+        },
+        {
+          "id": "IETF6",
+          "title": "Dynamic Host Configuration Protocol for IPv6",
+          "version": "RFC 9915, 2026",
+          "section": "Security Considerations",
+          "status": "Standards Track; obsoletes RFC 8415",
+          "url": "https://www.rfc-editor.org/rfc/rfc9915.html"
+        }
+      ]
+    },
+    {
+      "id": "network.client_isolation",
+      "topic": "network.client_isolation",
+      "file": "topics/connected_client_isolation.md",
+      "sources": [
+        {
+          "id": "NIST-WLAN",
+          "title": "NIST SP 800-153 Guidelines for Securing Wireless Local Area Networks",
+          "version": "Final, 2012",
+          "section": "§3.2, WLAN architecture and WLAN separation",
+          "status": "published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/153/final"
+        },
+        {
+          "id": "NIST",
+          "title": "NIST SP 800-207 Zero Trust Architecture",
+          "version": "Final, 2020",
+          "section": "§2, zero trust basics",
+          "status": "published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+        }
+      ]
+    },
+    {
+      "id": "network.guest_isolation",
+      "topic": "network.guest_isolation",
+      "file": "topics/connected_guest_isolation.md",
+      "sources": [
+        {
+          "id": "NIST-WLAN",
+          "title": "NIST SP 800-153 Guidelines for Securing Wireless Local Area Networks",
+          "version": "Final, 2012",
+          "section": "§3.2, WLAN architecture and WLAN separation",
+          "status": "published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/153/final"
+        },
+        {
+          "id": "NIST",
+          "title": "NIST SP 800-207 Zero Trust Architecture",
+          "version": "Final, 2020",
+          "section": "§2, zero trust basics",
+          "status": "published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+        }
+      ]
+    },
+    {
+      "id": "network.segmentation",
+      "topic": "network.segmentation",
+      "file": "topics/connected_segmentation.md",
+      "sources": [
+        {
+          "id": "NIST",
+          "title": "NIST SP 800-207 Zero Trust Architecture",
+          "version": "Final, 2020",
+          "section": "§2, zero trust basics",
+          "status": "published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+        }
+      ]
+    },
+    {
+      "id": "network.management_exposure",
+      "topic": "network.management_exposure",
+      "file": "topics/connected_management_exposure.md",
+      "sources": [
+        {
+          "id": "CISA",
+          "title": "Mitigating the Risk from Internet-Exposed Management Interfaces",
+          "version": "BOD 23-02, 2023",
+          "section": "Public-facing management interfaces and federal scope",
+          "status": "US federal directive; local use is interpretive only",
+          "url": "https://content.govdelivery.com/accounts/USDHSCISA/bulletins/35fc39d"
+        },
+        {
+          "id": "NIST",
+          "title": "NIST SP 800-207 Zero Trust Architecture",
+          "version": "Final, 2020",
+          "section": "§2, zero trust basics",
+          "status": "published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+        }
+      ]
+    },
+    {
+      "id": "network.captive_portal",
+      "topic": "network.captive_portal",
+      "file": "topics/connected_captive_portal.md",
+      "sources": [
+        {
+          "id": "IETF",
+          "title": "Captive-Portal Identification in DHCP and Router Advertisements",
+          "version": "RFC 8910, 2020",
+          "section": "DHCP and IPv6 Router Advertisement options",
+          "status": "Standards Track; obsoletes RFC 7710",
+          "url": "https://www.rfc-editor.org/rfc/rfc8910.html"
+        }
+      ]
+    },
+    {
+      "id": "evidence.connected_limits",
+      "topic": "evidence.connected_limits",
+      "file": "topics/connected_connected_limits.md",
+      "sources": [
+        {
+          "id": "NM",
+          "title": "NetworkManager D-Bus API",
+          "version": "Ubuntu 24.04 NetworkManager 1.46 and current reference",
+          "section": "Device, IP configuration, and AddAndActivateConnection2",
+          "status": "implementation documentation",
+          "url": "https://networkmanager.pages.freedesktop.org/NetworkManager/NetworkManager/gdbus-org.freedesktop.NetworkManager.html"
+        },
+        {
+          "id": "NIST",
+          "title": "NIST SP 800-207 Zero Trust Architecture",
+          "version": "Final, 2020",
+          "section": "§2, zero trust basics",
+          "status": "published guidance",
+          "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+        }
+      ]
     }
   ]
 }

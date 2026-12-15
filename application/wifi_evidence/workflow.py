@@ -1,20 +1,27 @@
 """Private, single-target assessment built on the existing capture and import services."""
 import json
+import logging
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
 from ai_core.analyzer import get_analyzer, is_configured
 from ai_core.input import validate_ai_input
 from collector.live import LiveCapture
+from collector.connected import connect_usb
+from collector.connected_nm import failed as connected_failed
+from collector.usb_session import exclusive_usb
 from processing.validate_ai_output import validate_ai_output
 from .service import WifiEvidenceService
-from .storage import AssessmentStorage, create_assessment_folder
+from .storage import AssessmentStorage, FAILED_DIR, STAGING_DIR, create_assessment_folder, prepare_root
 from collector.pipeline import digest, validate
 from knowledge_base.retriever import retrieve_knowledge
 from processing.compact_evidence import build_compact_evidence
 from processing.evidence_quality import evidence_quality
 from ai_core.input import attach_context
+
+logger = logging.getLogger(__name__)
 
 
 def write_json(path, value):
@@ -74,85 +81,210 @@ def analyze_saved(folder):
     return status
 
 
-def assess(adapter, ap, cancel, report, *, root=None, duration=30):
-    def stage(name):
-        if cancel.is_set():
+class AssessmentAttempt:
+    """Collect in a private sibling of the final records on the same filesystem."""
+
+    def __init__(self, root, ssid, hidden, cancel, report, source, mode="Passive"):
+        self.root = prepare_root(root if root is not None else AssessmentStorage().location)
+        self.cancel, self.report, self.source = cancel, report, source
+        self.phase = "Preparing Assessment"
+        self.folder = create_assessment_folder(self.workspace(STAGING_DIR), ssid, hidden=hidden, mode=mode)
+
+    def workspace(self, name):
+        path = self.root / name
+        if path.is_symlink():
+            raise ValueError(f"Assessment workspace cannot be a symlink: {path}")
+        return prepare_root(path)
+
+    def move_to(self, parent):
+        destination = parent / self.folder.name
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(f"Assessment destination already exists: {destination}")
+        return self.folder.rename(destination)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, exc, trace):
+        if exc is None:
+            return
+        status = "Cancelled" if isinstance(exc, InterruptedError) else "Failed"
+        reason = getattr(exc, "message", str(exc)).strip()[:1200] or type(exc).__name__
+        detail = f"{status} during {self.phase}: {reason}"
+        try:
+            write_json(self.folder / "failure.json", {
+                "status": status.lower(), "stage": self.phase, "reason": reason,
+                "error_type": type(exc).__name__, "source": self.source,
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+            })
+            destination = self.move_to(self.workspace(FAILED_DIR))
+        except (OSError, ValueError) as storage_error:
+            detail += f"\nStaging: {self.folder}\nCould not archive attempt: {storage_error}"
+        else:
+            detail += f"\nAttempt details: {destination}"
+        exc.assessment_detail = detail
+        logger.warning("%s", detail)
+
+    def stage(self, name):
+        if self.cancel is not None and self.cancel.is_set():
             raise InterruptedError("Assessment cancelled")
-        report(name)
+        self.phase = name
+        self.report(name)
 
-    stage("Preparing Capture")
-    if adapter["bus"] != "USB" or adapter["id"] != ap.interface_id:
-        raise ValueError("Scan again with the selected USB adapter")
-    root = root if root is not None else AssessmentStorage().location
-    folder = create_assessment_folder(root, ap.ssid, hidden=ap.ssid == "")
-    path = folder / "capture.pcapng"
+    def finish(self, data, capture_name):
+        self.stage("Saving Assessment files")
+        result = persist_assessment(data, self.folder, capture_name, lambda stage: None)
+        self.stage("Checking Assessment files")
+        expected = {"full_evidence.json", "compact_evidence.json", "retrieved_knowledge.json",
+                    "ai_input.json", "manifest.json"}
+        if capture_name is not None:
+            expected.add(capture_name)
+        if {item.name for item in self.folder.iterdir()} != expected:
+            raise ValueError("Assessment does not contain the required six files")
+        if any(not (self.folder / name).is_file() or not (self.folder / name).stat().st_size for name in expected):
+            raise ValueError("Assessment contains a missing or empty file")
 
-    def progress(message):
-        if message.startswith("CAPTURING:"):
-            message = message.replace("CAPTURING:", "Collecting Evidence ·", 1)
-        report(message)
+        def read(name):
+            return json.loads((self.folder / name).read_text(encoding="utf-8"))
 
-    LiveCapture().run(adapter, ap, duration, path, cancel, progress)
-    stage("Extracting Security Features")
-    context = dict(source="live_capture", target_bssid=ap.bssid,
-                   target_channel=ap.metadata.get("channel"),
-                   frequency_mhz=ap.metadata.get("frequency_mhz"),
-                   requested_duration_seconds=duration)
-    service = WifiEvidenceService()
-    assessment, targets = service.inspect_capture(path, cancel, context)
-    if not any(item["bssid"] == ap.bssid.lower() for item in targets):
-        raise ValueError("NO_EVIDENCE: target not observed. Refresh the scan and check the channel.")
-    data = service.build_evidence(assessment, ap.bssid.lower(), cancel=cancel, report=stage)
-    if not data["quality"]["target_observed"]:
-        raise ValueError("NO_EVIDENCE: no valid target advertisement")
-    return persist_assessment(data, folder, path.name, stage, auto_analyze=True)
+        manifest = read("manifest.json")
+        if (set(manifest["files"]) != expected or manifest["assessment_id"] != data["full"]["assessment_id"]
+                or read("full_evidence.json") != data["full"] or read("compact_evidence.json") != data["compact"]
+                or read("retrieved_knowledge.json") != data["knowledge"]
+                or read("ai_input.json") != {"evidence": data["compact"], "knowledge": data["knowledge"]}
+                or (capture_name is not None and digest(self.folder / capture_name) != data["full"]["capture_metadata"]["sha256"])):
+            raise ValueError("Saved Assessment files do not match the validated evidence")
+        self.stage("Publishing Assessment")
+        if self.cancel is not None and self.cancel.is_set():
+            raise InterruptedError("Assessment cancelled before publishing")
+        return dict(result, folder=self.move_to(self.root))
 
 
-def save_import(data, source, *, root=None):
+def assess(adapter, ap, cancel, report, duration=60, *, root=None, auto_analyze=False, connected_request=None):
+    try:
+        if adapter["bus"] != "USB" or adapter["id"] != ap.interface_id:
+            raise ValueError("Scan again with the selected USB adapter")
+        with exclusive_usb(adapter["id"]):
+            result = _assess(adapter, ap, cancel, report, duration, root, connected_request)
+    finally:
+        if connected_request is not None:
+            connected_request.take_secret()
+    if auto_analyze and is_configured():
+        report("AI Analysis")
+        try:
+            result["ai_status"] = analyze_saved(result["folder"])
+        except Exception:
+            result["ai_status"] = "AI analysis or output storage failed"
+    report("AI Input Ready")
+    return result
+
+
+def _assess(adapter, ap, cancel, report, duration, root, connected_request):
+    mode = "Connected" if connected_request is not None else "Passive"
+    with AssessmentAttempt(root, ap.ssid, ap.ssid == "", cancel, report, "live_capture", mode=mode) as attempt:
+        attempt.stage("Preparing Capture")
+        path = attempt.folder / "capture.pcapng"
+
+        def progress(message):
+            if message.startswith("CAPTURING:"):
+                attempt.phase = "Collecting Evidence"
+                message = message.replace("CAPTURING:", "Collecting Evidence ·", 1)
+            else:
+                attempt.phase = message
+            report(message)
+
+        capture = LiveCapture()
+        context = dict(source="live_capture", capture_profile="advanced_passive", target_bssid=ap.bssid,
+                       target_channel=ap.metadata.get("channel"), frequency_mhz=ap.metadata.get("frequency_mhz"),
+                       requested_duration_seconds=duration)
+        service = WifiEvidenceService()
+        passive_failure = None
+        try:
+            capture.run(adapter, ap, duration, path, cancel, progress)
+            attempt.stage("Extracting Security Features")
+            if not path.is_file() or not path.stat().st_size:
+                raise ValueError("NO_EVIDENCE: capture file is missing or empty")
+            assessment, targets = service.inspect_capture(path, cancel, context)
+            if not any(item["bssid"] == ap.bssid.lower() for item in targets):
+                raise ValueError("NO_EVIDENCE: target not observed. Refresh the scan and check the channel.")
+        except InterruptedError:
+            raise
+        except (ValueError, RuntimeError, OSError) as exc:
+            if connected_request is None or not capture.restoration_confirmed:
+                raise
+            passive_failure = {"stage": attempt.phase, "reason": str(exc)[:800]}
+            logger.warning("Passive evidence unavailable after USB restoration: %s", passive_failure["reason"])
+        connected = None
+        if connected_request is not None:
+            attempt.stage("Connecting selected USB to the confirmed AP")
+            connected = connect_usb(adapter, ap, connected_request, cancel)
+            if connected["link"] and connected["link"]["bssid"] != ap.bssid.lower():
+                connected = connected_failed("bssid_or_channel_mismatch")
+        if passive_failure:
+            if not connected["link"]:
+                raise ValueError(f'Passive evidence unavailable during {passive_failure["stage"]}: '
+                                 f'{passive_failure["reason"]}\nConnected evidence unavailable: {connected["outcome"]}')
+            data = service.build_connected_only(ap, connected, passive_failure, cancel, attempt.stage)
+            path.unlink(missing_ok=True)
+            result = attempt.finish(data, None)
+        else:
+            data = service.build_evidence(assessment, ap.bssid.lower(), cancel=cancel, report=attempt.stage,
+                                          connected=connected)
+            if not data["quality"]["target_observed"]:
+                raise ValueError("NO_EVIDENCE: no valid target advertisement")
+            result = attempt.finish(data, path.name)
+    return result
+
+
+def save_import(data, source, *, root=None, cancel=None):
     """Store a private replay bundle for a selected AP from an imported capture."""
     source = Path(source)
-    root = root if root is not None else AssessmentStorage().location
     ssid = data["full"]["target_network"]["ssid"]
-    folder = create_assessment_folder(root, ssid.get("value"), hidden=ssid.get("status") == "hidden")
-    try:
+    with AssessmentAttempt(root, ssid.get("value"), ssid.get("status") == "hidden",
+                           cancel, lambda stage: None, "import_capture") as attempt:
+        attempt.stage("Copying imported capture")
         with source.open("rb") as stream:
             name = "capture.pcapng" if stream.read(4) == b"\x0a\x0d\x0d\x0a" else "capture.pcap"
             stream.seek(0)
-            path = folder / name
+            path = attempt.folder / name
             with path.open("xb") as target:
                 path.chmod(0o600)
                 shutil.copyfileobj(stream, target)
-        if digest(path) != data["full"]["capture_metadata"]["sha256"]:
-            raise ValueError("Capture changed since it was inspected. Reopen it before saving.")
-        return persist_assessment(data, folder, name, lambda stage: None)
-    except Exception:
-        shutil.rmtree(folder)
-        raise
+        return attempt.finish(data, name)
 
 
 def persist_assessment(data, folder, capture_name, stage, *, auto_analyze=False):
     full = data["full"]
     payload = dict(evidence=data["compact"], knowledge=data["knowledge"])
     validate_ai_input(payload, require_context=True)
+    partial = full["assessment_mode"] == "connected_only"
+    if partial != (capture_name is None):
+        raise ValueError("Capture inventory contradicts the Assessment scope")
     files = {"full_evidence.json": full, "compact_evidence.json": payload["evidence"],
              "retrieved_knowledge.json": payload["knowledge"], "ai_input.json": payload}
-    try:
-        for name, value in files.items():
-            write_json(folder / name, value)
-        status = ("AI pending" if auto_analyze else "AI Input Ready") if is_configured() else "AI Model Not Configured"
-        inventory = [capture_name, *files, "manifest.json"]
-        write_json(folder / "manifest.json", {
-            "assessment_id": full["assessment_id"], "schema_version": full["schema_version"],
-            "created_at": full["created_at"],
-            "capture_source": payload["evidence"]["assessment_context"]["acquisition_source"],
-            "evidence_quality": data["quality"], "ai_status": status,
-            "anonymized": False, "files": inventory,
-        })
-        stage("AI Input Ready")
-    except Exception:
-        for name in [*files, "manifest.json", "ai_output.json"]:
-            (folder / name).unlink(missing_ok=True)
-        raise
+    for name, value in files.items():
+        write_json(folder / name, value)
+    status = ("AI pending" if auto_analyze else "AI Input Ready") if is_configured() else "AI Model Not Configured"
+    inventory = ([capture_name] if capture_name is not None else []) + [*files, "manifest.json"]
+    write_json(folder / "manifest.json", {
+        "assessment_id": full["assessment_id"], "schema_version": full["schema_version"],
+        "created_at": full["created_at"],
+        "capture_source": payload["evidence"]["assessment_context"]["acquisition_source"],
+            "assessment_mode": "Connected" if "connected" in payload["evidence"] else "Passive",
+        "evidence_quality": data["quality"], "ai_status": status,
+        "anonymized": False, "files": inventory,
+        **({"capture_profile": "advanced_passive",
+            "analysis_contract_version": payload["evidence"]["assessment_context"]["contract_version"],
+            "capture_limitations": full["capture_limitations"]}
+           if payload["evidence"]["assessment_context"].get("capture_profile") == "advanced_passive" else {}),
+                **({"assessment_profile": "connected", "connected_status": payload["evidence"]["connected"]["status"],
+                    "connected_outcome": payload["evidence"]["connected"]["outcome"]}
+                   if "connected" in payload["evidence"] else {}),
+            **({"passive_status": "unavailable", "passive_failure": full["extensions"]["passive_failure"],
+                "analysis_contract_version": payload["evidence"]["assessment_context"]["contract_version"]}
+               if partial else {}),
+    })
+    stage("AI Input Ready")
     if status == "AI pending":
         stage("AI Analysis")
         try:

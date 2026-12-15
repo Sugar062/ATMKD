@@ -13,3 +13,10 @@ LIVE_LIMITATIONS = (
     "Live capture snapshot length 4096 bytes; maximum 300 seconds, 16 MiB, 20000 frames",
 )
 SHARING_LIMITATION = "Sharing projection masks identifiers and absolute observation times; radio/security fingerprints may remain linkable"
+
+ADVANCED_LIMITATIONS = (
+    "Advanced passive capture retains only allowlisted target management metadata.",
+    "Client addresses, transaction identifiers and association identifiers are redacted before storage.",
+    "Protected frames, data frames and authentication method bodies are excluded.",
+    "Observed status, reason and suite values do not prove a completed exchange, negotiated security or an attack.",
+)

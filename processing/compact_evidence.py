@@ -5,6 +5,8 @@ from collections import defaultdict
 from copy import deepcopy
 import json
 
+from .management import summarize_management
+
 
 def _feature(value: dict) -> dict:
     """Keep three-valued semantics while dropping verbose parser provenance."""
@@ -17,7 +19,8 @@ def _feature(value: dict) -> dict:
 
 
 def _event_key(event: dict) -> str:
-    return json.dumps([event.get("subtype"), event.get("features", {})], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return json.dumps([event.get("subtype"), event.get("role"),
+                       {name: _feature(value) for name, value in event.get("features", {}).items()}], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 def _compact_missing(items: list[dict]) -> list[dict]:
@@ -63,6 +66,8 @@ def build_compact_evidence(full: dict) -> dict:
             "evidence_refs": [],
             "count": 0,
         })
+        if "role" in event:
+            item["role"] = event["role"]
         ref = event.get("reference", {})
         eid = events_by_frame.get((ref.get("source_id"), ref.get("frame_number")))
         if eid:
@@ -77,7 +82,7 @@ def build_compact_evidence(full: dict) -> dict:
         "schema_version": "1.0.0",
         "assessment_id": full["assessment_id"],
         "assessment_mode": full.get("assessment_mode"),
-        "provenance": "synthetic" if full.get("assessment_mode") == "mock" else "captured",
+        "provenance": {"mock": "synthetic", "connected_only": "local_connection"}.get(full.get("assessment_mode"), "captured"),
         "target": {
             "band": full.get("target_network", {}).get("band"),
             "channel": full.get("target_network", {}).get("channel"),
@@ -104,6 +109,10 @@ def build_compact_evidence(full: dict) -> dict:
         "limitations": list(full.get("capture_limitations", [])),
         "privacy": {"anonymized": full.get("privacy", {}).get("anonymized", False), "scope": "selected_bssid"},
     }
+    if full.get("extensions", {}).get("collection", {}).get("capture_profile") == "advanced_passive":
+        compact["observations"]["advanced_passive"] = summarize_management(events, variants)
+    if connected := full.get("extensions", {}).get("connected_assessment"):
+        compact["connected"] = deepcopy(connected["projection"])
     return compact
 
 

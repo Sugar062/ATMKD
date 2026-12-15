@@ -15,6 +15,7 @@ from ai_core.input import validate_ai_input
 from collector.pipeline import anonymize
 from processing.validate_ai_output import validate_ai_output
 from .workflow import analyze_saved, write_json
+from .storage import FAILED_DIR, STAGING_DIR
 
 
 def read_object(folder, name):
@@ -23,6 +24,10 @@ def read_object(folder, name):
     if not isinstance(data, dict):
         raise ValueError(f"{name} must contain a JSON object.")
     return data
+
+
+def assessment_mode(manifest, compact):
+    return manifest.get("assessment_mode") or ("Connected" if "connected" in compact else "Passive")
 
 
 @dataclass(frozen=True)
@@ -37,6 +42,7 @@ class AssessmentRecord:
     quality: str
     ai_status: str
     risk: str
+    mode: str = "Passive"
 
     @property
     def sort_date(self):
@@ -109,6 +115,8 @@ class AssessmentLibrary:
                 warnings.append(f"Cannot read {root}")
                 continue
             for folder in folders:
+                if folder.name in {FAILED_DIR, STAGING_DIR}:
+                    continue
                 if folder.is_symlink() or not folder.is_dir() or not (folder / "manifest.json").is_file():
                     continue
                 try:
@@ -126,6 +134,7 @@ class AssessmentLibrary:
                         data["compact"]["observations"]["frame_statistics"]["total_frames"],
                         data["quality"].get("status", "Unknown"), data["ai_status"],
                         risk if risk in {"LOW", "MEDIUM", "HIGH"} else "",
+                        assessment_mode(manifest, data["compact"]),
                     ))
                 except (OSError, ValueError, KeyError, TypeError, AttributeError):
                     warnings.append(f"Cannot read Assessment in {folder}")
@@ -175,7 +184,8 @@ def export_assessment(folder, destination):
     compact["privacy"]["anonymized"] = True
     files = dict(full_evidence=shared, compact_evidence=compact, retrieved_knowledge=knowledge)
     files["manifest"] = {key: manifest[key] for key in ("assessment_id", "schema_version", "created_at",
-                                                        "capture_source", "evidence_quality") if key in manifest}
+                                                        "capture_source", "evidence_quality", "assessment_mode",
+                                                        "passive_status", "analysis_contract_version") if key in manifest}
     files["manifest"].update(anonymized=True, capture_limitations=shared["capture_limitations"],
                              files=[f"{name}.json" for name in files])
     path = Path(destination) / identity

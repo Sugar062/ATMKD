@@ -8,6 +8,7 @@ from secure_wave.collectors.netsh_scanner import scan_netsh
 from secure_wave.normalization.evidence import snapshot_for
 from secure_wave.application.presentation import local_time, value_text
 from gui.components import Page, tree, detail_dialog, Tooltip
+from gui.assessment_dialog import assessment_dialog
 
 PHY={1:"FHSS",2:"DSSS",3:"Infrared PHY",4:"802.11a / OFDM",5:"802.11b / HR-DSSS",6:"802.11g / ERP",
      7:"802.11n / HT",8:"802.11ac / VHT",9:"802.11ad / DMG",10:"802.11ax / HE",11:"802.11be / EHT"}
@@ -43,6 +44,7 @@ class WifiNetworksPage(Page):
         self.linux = platform.system() == "Linux"
         if self.linux:
             self.button("Start Assessment", self.start_assessment).configure(style="Accent.TButton")
+            self.duration = tk.StringVar(value="60")
         self.button("Scan Networks",self.scan)
         self.button("Refresh Adapters" if self.linux else "Netsh Fallback",self.load_adapters if self.linux else self.netsh)
         self.button("Network Details",self.details)
@@ -63,8 +65,10 @@ class WifiNetworksPage(Page):
         actions.pack(fill="x", padx=12, pady=5)
         ttk.Button(actions, text="Cancel Operation", command=self.worker.cancel.set).pack(side="left")
         if self.linux:
+            ttk.Label(actions, text="Capture duration (s)").pack(side="left", padx=(12, 4))
+            ttk.Spinbox(actions, from_=1, to=300, textvariable=self.duration, width=6).pack(side="left")
             ttk.Button(actions, text="Adapter Details", command=self.adapter_details).pack(side="left")
-            ttk.Button(actions, text="Advanced Capture", command=self.choose).pack(side="left")
+            ttk.Button(actions, text="Import & Capture", command=self.choose).pack(side="left")
             self.interfaces.bind("<<ComboboxSelected>>", self.reset_scan)
         self.refresh()
     def sort(self, column):
@@ -160,15 +164,11 @@ class WifiNetworksPage(Page):
         if not ap or not adapter or adapter["bus"] != "USB" or ap.interface_id != adapter["id"]:
             self.status.set("Select a permitted AP from a USB scan.")
             return
-        if not messagebox.askyesno(
-            "Confirm permitted passive capture",
-            f"I have permission to assess {ap.ssid or 'Hidden SSID'} ({ap.bssid}).\n"
-            f"Use disconnected USB {adapter['id']} / {adapter['description']} / {adapter.get('usb_id')} "
-            f"on {ap.metadata.get('frequency_mhz')} MHz for up to 30 seconds?\n"
-            "Only target Beacons will be collected. Keep Internet on the internal adapter.",
-            parent=self,
-        ):
+        selection = assessment_dialog(self, ap, adapter, self.duration.get())
+        if selection is None:
             return
+        duration, connected = selection
+        self.duration.set(str(duration))
         self.app.selected_ap = ap
         self.app.capture_status = "PREPARING"
 
@@ -180,9 +180,13 @@ class WifiNetworksPage(Page):
                 self.app.show_page("Assessment Results")
 
         def failed(exc):
-            self.app.capture_status = "CANCELLED" if isinstance(exc, InterruptedError) else "ERROR / NO_EVIDENCE"
+            self.app.capture_status = "CANCELLED" if isinstance(exc, InterruptedError) else "ERROR"
+            detail = getattr(exc, "assessment_detail", str(exc))
+            self.status.set(detail)
             if not self.app.closing and not isinstance(exc, InterruptedError):
-                messagebox.showerror("Assessment stopped", str(exc), parent=self)
+                messagebox.showerror("Assessment stopped", detail, parent=self)
 
-        self.run(lambda: assess(adapter, ap, self.worker.cancel, self.worker.report),
-                 complete, error=failed, stage="Preparing Capture")
+        arguments = {} if connected is None else {"connected_request": connected}
+        if not self.run(lambda: assess(adapter, ap, self.worker.cancel, self.worker.report, duration, **arguments),
+                        complete, error=failed, stage="Preparing Capture") and connected is not None:
+            connected.take_secret()

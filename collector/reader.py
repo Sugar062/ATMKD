@@ -16,6 +16,7 @@ BASE = ['frame.number','frame.time_epoch','frame.cap_len','frame.len','frame.enc
         'wlan.wfa.ie.wpa.version','wlan.tag.number','wlan.ext_tag.number',
         'wlan.ht.capabilities','wlan.vht.capabilities','wlan.fixed.auth.alg',
         'wlan.fixed.auth_seq','wlan.fixed.status_code','wlan.fixed.aid',
+        'wlan.fixed.reason_code','wlan.fixed.category_code','wlan.fixed.action_code','wlan.ta','wlan.ra',
         'wps.version','wps.wifi_protected_setup_state','wps.config_methods',
         'wps.selected_registrar','wps.device_password_id','wps.ap_setup_locked',
         'wps.ext.version2','wps.selected_registrar_config_methods','wps.rf_bands',

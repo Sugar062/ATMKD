@@ -49,13 +49,13 @@ class CaptureEvidencePage(Page):
                    command=lambda: app.show_page("Security Assessment")).pack(side="right", padx=3)
 
         if platform.system() == "Linux":
-            controls = ttk.LabelFrame(self, text="Live Capture — permitted target Beacons only", padding=8)
+            controls = ttk.LabelFrame(self, text="Live Capture — permitted target management metadata", padding=8)
             controls.pack(fill="x", padx=12, pady=6)
             self.live_target = tk.StringVar()
             ttk.Label(controls, textvariable=self.live_target, wraplength=950).pack(anchor="w")
             row = ttk.Frame(controls); row.pack(fill="x")
             ttk.Label(row, text="Duration (1–300s):").pack(side="left")
-            self.duration = tk.StringVar(value="30")
+            self.duration = tk.StringVar(value="60")
             ttk.Spinbox(row, from_=1, to=300, textvariable=self.duration, width=6).pack(side="left", padx=4)
             ttk.Button(row, text="Select Adapter / AP", command=lambda: app.show_page("Wi-Fi Scanner")).pack(side="left", padx=4)
             ttk.Button(row, text="Start Capture", command=self.start_live).pack(side="left", padx=4)
@@ -130,7 +130,7 @@ class CaptureEvidencePage(Page):
         if not folder:
             return
         path = Path(folder) / ("capture_" + uuid4().hex + ".pcapng")
-        context = {"source": "live_capture", "target_bssid": ap.bssid,
+        context = {"source": "live_capture", "capture_profile": "advanced_passive", "target_bssid": ap.bssid,
                    "target_channel": ap.metadata.get("channel"), "frequency_mhz": ap.metadata.get("frequency_mhz"),
                    "requested_duration_seconds": duration}
         self._clear_evidence()
@@ -259,7 +259,14 @@ class CaptureEvidencePage(Page):
             if not self.app.closing:
                 self.app.show_page("Assessment Results")
 
-        self.run(lambda: save_import(data, source), complete, stage="Saving private assessment")
+        def failed(exc):
+            detail = getattr(exc, "assessment_detail", str(exc))
+            self.status.set(detail)
+            if not self.app.closing and not isinstance(exc, InterruptedError):
+                messagebox.showerror("Assessment not saved", detail, parent=self)
+
+        self.run(lambda: save_import(data, source, cancel=self.worker.cancel), complete, error=failed,
+                 stage="Saving private assessment")
 
     def run_ai(self):
         if not self.compact:

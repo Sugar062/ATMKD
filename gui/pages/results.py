@@ -2,7 +2,7 @@
 import json
 from tkinter import filedialog, messagebox, ttk
 
-from application.wifi_evidence.library import export_assessment
+from application.wifi_evidence.library import assessment_mode, export_assessment
 from gui.components import DocumentView, Page, text_dialog
 from gui.folders import open_folder
 
@@ -55,7 +55,9 @@ class ResultsPage(Page):
                 view.set([])
             return
         self.location.configure(text=f"Private output · {self.folder}")
-        self.status.set("Evidence Collection Completed. AI Input Ready. " + result["ai_status"] + ".")
+        partial = result["manifest"].get("passive_status") == "unavailable"
+        prefix = "Partial Assessment saved. Passive evidence unavailable." if partial else "Evidence Collection Completed."
+        self.status.set(f'{prefix} AI Input Ready. {result["ai_status"]}.')
         target = result["full"]["target_network"]
         compact = result["compact"]
         frames = compact["observations"]["frame_statistics"]["total_frames"]
@@ -63,12 +65,16 @@ class ResultsPage(Page):
         title = target["ssid"].get("value") or ("Hidden Network" if target["ssid"].get("status") == "hidden" else "Unknown SSID")
         summary = [
             (title, "title"),
-            (f"Channel {target.get('channel') or 'unknown'} · {frames} target frames · {quality.get('status', 'Unknown')}", "heading"),
+            (f'Assessment Mode · {assessment_mode(result["manifest"], compact)}', "heading"),
+            ("Passive capture unavailable · Connected evidence only" if partial else
+             f"Channel {target.get('channel') or 'unknown'} · {frames} target frames · {quality.get('status', 'Unknown')}", "heading"),
             (f"Source · {result['manifest'].get('capture_source', 'Unknown').replace('_', ' ').title()}", "muted"),
             (quality.get("next_step", ""), "body"),
             ("Evidence limitations", "heading"),
             *((line, "muted") for line in compact.get("limitations", [])),
         ]
+        if partial and (failure := result["manifest"].get("passive_failure")):
+            summary.insert(3, (failure["reason"], "review"))
         self.views["summary"].set(summary)
         evidence = []
         for variant in compact["advertised_security"]:
@@ -83,6 +89,49 @@ class ResultsPage(Page):
             evidence.append(("Conflicting observations", "heading"))
             evidence.extend((item["field"] + " · " + ", ".join(item["variant_refs"]), "review")
                             for item in compact["conflicting_evidence"])
+        if management := compact["observations"].get("advanced_passive"):
+            evidence.append(("Observed management events", "heading"))
+            counts = management["event_counts"]
+            evidence.extend((role.replace("_", " ").title() + f" · {count}", "body")
+                            for role, count in counts.items())
+            if not counts:
+                evidence.append(("No connection events observed in this capture window.", "muted"))
+            evidence.append(("Negotiated security · Unknown", "review"))
+            for event in compact["observations"]["connection_events"]:
+                evidence.append((event["role"].replace("_", " ").title() + " · "
+                                 + ", ".join(event["evidence_refs"]), "muted"))
+                evidence.extend((field.replace("_", " ").title() + " · " + display_value(value["value"]), "body")
+                                for field, value in event["features"].items() if value["status"] == "known")
+            if management["advertisement_inconsistencies"]:
+                evidence.append(("Observed request differs from sampled advertisements", "review"))
+        if connected := compact.get("connected"):
+            outcome = connected["outcome"].replace("_", " ")
+            evidence.append((f'Connected Assessment · {connected["status"].title()} ({outcome})', "heading"))
+            if link := connected["connected_security"]:
+                evidence.append(("Selected BSSID verified on USB · connected-link", "body"))
+                for field in ("authentication", "protocol", "akm", "cipher", "pmf", "stability"):
+                    value = link[field]
+                    evidence.append((f'{field.upper() if field in ("akm", "pmf") else field.title()} · '
+                                     f'{display_value(value) if value is not None else "Unknown"}', "body"))
+            else:
+                evidence.append(("Passive evidence is available. Connected security was not verified.", "review"))
+                self.status.set(f'Passive Evidence Collected. Connected Assessment incomplete ({outcome}). AI Input Ready.')
+            if network := connected["network_configuration"]:
+                evidence.append(("USB network configuration · connected-network", "heading"))
+                for family in ("ipv4", "ipv6"):
+                    config = network[family]
+                    evidence.append((f'{family.upper()} · prefixes {config["prefix_lengths"] or "unknown"} · '
+                                     f'DHCP {config["dhcp"]} · DNS {config["dns_count"] or "unknown"} · '
+                                     f'gateway {config["gateway"]} · routes {config["route_count"]}', "body"))
+                evidence.append((f'Captive portal · {network["captive_portal"]}', "body"))
+                if connected["status"] == "incomplete" and not partial:
+                    self.status.set(f'Connected Assessment incomplete ({outcome}). AI Input Ready.')
+            checks = connected["verification"]
+            evidence.append(("Authorized endpoint observations", "heading"))
+            evidence.extend((f'{check["kind"].replace("_", " ").title()} · {check["observed"].replace("_", " ")} · '
+                             f'{check["evidence_id"]}', "body") for check in checks)
+            if not checks:
+                evidence.append(("No endpoint checks were assessed.", "muted"))
         self.views["security"].set(evidence)
         knowledge = []
         for item in result["knowledge"]:

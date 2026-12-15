@@ -111,7 +111,9 @@ def enter_monitor(interface, original, frequency, pattern):
     if managed != "no":
         raise RuntimeError("NetworkManager has not released the selected USB adapter")
     run("ip", "link", "set", "dev", interface, "down")
-    run("iw", "dev", interface, "set", "type", "monitor")
+    # The USB remains unassociated in monitor mode. Request reception from
+    # other BSSs explicitly; the unprivileged collector still filters the target.
+    run("iw", "dev", interface, "set", "monitor", "otherbss")
     run("ip", "link", "set", "dev", interface, "up")
     run("iw", "dev", interface, "set", "freq", str(frequency))
     info = run("iw", "dev", interface, "info")

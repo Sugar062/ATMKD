@@ -113,9 +113,21 @@ def parse_scan(output, interface):
         if not re.fullmatch(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}", bssid):
             raise ValueError("Invalid BSSID in nmcli scan")
         frequency = normalize_frequency_mhz(frequency.split()[0]) if frequency and frequency != "--" else None
+        flags = (wpa + " " + rsn).lower()
+        auth_summary = flags + " " + security.lower()
+        enterprise = any(marker in auth_summary for marker in ("802.1x", "802_1x", "eap", "enterprise"))
+        personal = [method for flag, method in (("psk", "wpa-psk"), ("sae", "sae")) if flag in flags]
+        if security in {"", "--"} and not flags.strip(" -"):
+            hint, methods = "open", ["open"]
+        elif personal and not enterprise:
+            hint, methods = "personal", personal
+        else:
+            hint, methods = "unsupported", []
         ap = AccessPoint(ssid, bssid.lower(), interface, "nmcli",
                          security={"protocol": security or "Unknown"},
                          metadata={"channel": int(channel) if channel.isdigit() else None,
+                                   "connected_security_hint": hint,
+                                   "connected_methods": methods,
                                    "frequency_mhz": frequency, "band": band(frequency),
                                    "signal_percent": int(signal) if signal.isdigit() else None,
                                    "authentication_summary": f"WPA flags: {wpa or 'Unknown'}; RSN flags: {rsn or 'Unknown'}",

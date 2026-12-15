@@ -5,6 +5,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from uuid import uuid4
 from .classification import first, statistics
+from .management import management_event
 from .normalization import number, decode_ssid, band, bssid
 from .scope import CAPTURE_LIMITATIONS, SHARING_LIMITATION
 from .security import extract, capabilities, feature
@@ -14,6 +15,31 @@ def digest(path):
     with open(path,'rb') as f:
         for chunk in iter(lambda:f.read(1024*1024),b''): h.update(chunk)
     return h.hexdigest()
+
+
+def connected_only_full(ap, passive_failure):
+    """Record the selected target and absence of a passive source without making a capture."""
+    ssid = {'status': 'known' if ap.ssid else 'hidden', 'value': ap.ssid or None, 'hex': None}
+    return {
+        'schema_version': '1.0.0', 'assessment_id': 'assessment_' + uuid4().hex,
+        'created_at': datetime.now(timezone.utc).isoformat(), 'assessment_mode': 'connected_only',
+        'target_network': {'bssid': bssid(ap.bssid), 'ssid': ssid, 'channel': None, 'frequency_mhz': None,
+                           'band': None, 'rssi_dbm': None, 'advertisement_count': 0},
+        'capture_metadata': {'sha256': None, 'tshark_version': None, 'start_epoch': None, 'end_epoch': None,
+                             'duration_seconds': None, 'unsupported_fields': [], 'truncated_frames': None,
+                             'malformed_frames': None, 'scope': 'selected_bssid'},
+        'data_sources': [{'id': 'connected-link', 'kind': 'local_connection', 'sha256': None}],
+        'advertised_security': [], 'observed_connection_security': {'status': 'unknown', 'events': [],
+                                                                    'negotiated_security': feature(status='unknown')},
+        'wireless_capabilities': {'variant_refs': []},
+        'radio_environment': {'frequency_mhz': [], 'rssi_dbm': {'min': None, 'max': None, 'samples': 0},
+                              'source_id': None, 'frame_numbers': []},
+        'frame_statistics': {'target_bssid': statistics([]), 'scope_note': 'No passive capture evidence'},
+        'evidence_references': [], 'missing_information': [{'field': 'advertised_security', 'reason': 'not_observed'}],
+        'conflicting_evidence': [], 'capture_limitations': list(CAPTURE_LIMITATIONS),
+        'privacy': {'anonymized': False, 'scope': 'selected_bssid', 'raw_payload_included': False},
+        'extensions': {'collection': {'source': 'local_connection'}, 'passive_failure': passive_failure},
+    }
 
 class Assessment:
     def __init__(self,rows,source=None,reader=None,mode='import_capture'):
@@ -55,6 +81,15 @@ class Assessment:
                         truncated_frames=sum((number(first(r,'frame.cap_len')) or 0)<(number(first(r,'frame.len')) or 0) for r in rows),
                         malformed_frames=sum('_ws.malformed' in r for r in rows),scope='selected_bssid')
         variants={}; observations=[]; env=[]; evidence=[]
+        advanced = (getattr(self, "capture_context", None) or {}).get("capture_profile") == "advanced_passive"
+        extensions = {}
+        if advanced:
+            advertisements = [row for row in rows if number(first(row, "wlan.fc.type_subtype")) in (5, 8)]
+            extensions["advertisement_damage"] = {
+                "truncated": sum((number(first(row, "frame.cap_len")) or 0) < (number(first(row, "frame.len")) or 0)
+                                 for row in advertisements),
+                "malformed": sum("_ws.malformed" in row for row in advertisements),
+            }
         for r in rows:
             subtype=number(first(r,'wlan.fc.type_subtype'))
             ref={'source_id':'capture-1','frame_number':number(first(r,'frame.number')),'time_epoch':float(first(r,'frame.time_epoch'))}
@@ -67,11 +102,14 @@ class Assessment:
                                           'count':0,'first_epoch':ref['time_epoch'],'last_epoch':ref['time_epoch'],'frame_numbers':[]})
                 v['count']+=1; v['first_epoch']=min(v['first_epoch'],ref['time_epoch']); v['last_epoch']=max(v['last_epoch'],ref['time_epoch'])
                 v['frame_numbers'].append(ref['frame_number'])
-            if subtype in (0,1,2,3,11):
-                observations.append({'subtype':subtype,'reference':ref,'features':extract(r,self.metadata['unsupported_fields']),
-                    'metadata':{f:first(r,f) for f in ['wlan.fixed.auth.alg','wlan.fixed.auth_seq','wlan.fixed.status_code','wlan.fixed.aid','wlan.fc.protected','wlan.fc.retry']}})
-                # Give each observed management event a stable reference to the source
-                # frame so compact AI findings can be resolved against this artifact.
+            event = None
+            if advanced:
+                event = management_event(r, subtype, ref, target, self.metadata["unsupported_fields"])
+            elif subtype in (0,1,2,3,11):
+                event = {'subtype':subtype,'reference':ref,'features':extract(r,self.metadata['unsupported_fields']),
+                    'metadata':{f:first(r,f) for f in ['wlan.fixed.auth.alg','wlan.fixed.auth_seq','wlan.fixed.status_code','wlan.fixed.aid','wlan.fc.protected','wlan.fc.retry']}}
+            if event is not None:
+                observations.append(event)
                 evidence.append({'id':f'observation-{subtype}-{ref["frame_number"]}',
                     'source_id':'capture-1','frame_ranges':[[ref['frame_number'],ref['frame_number']]],
                     'first_epoch':ref['time_epoch'],'last_epoch':ref['time_epoch']})
@@ -98,6 +136,11 @@ class Assessment:
             reasons = {v["features"][item["field"]].get("reason") for v in variants.values()}
             if len(reasons) == 1 and None not in reasons:
                 item["reason"] = reasons.pop()
+        if advanced:
+            missing.extend([
+                {"field": "negotiated_security", "reason": "insufficient_exchange_evidence"},
+                *([{"field": "connection_events", "reason": "not_observed"}] if not observations else []),
+            ])
         missing.extend({'field':f,'reason':'not obtainable from passive advertisements'} for f in ['password_strength','firmware','router_admin_state','wps_pin_enabled'])
         return {'schema_version':'1.0.0','assessment_id':'assessment_'+uuid4().hex,'created_at':datetime.now(timezone.utc).isoformat(),
                 'assessment_mode':self.mode,'target_network':ap,'capture_metadata':metadata,
@@ -112,7 +155,7 @@ class Assessment:
                 'frame_statistics':{'target_bssid':statistics(rows),'scope_note':'Only selected BSSID; control frames without BSSID excluded'},
                 'evidence_references':evidence,'missing_information':missing,'conflicting_evidence':conflict,
                 'capture_limitations':list(CAPTURE_LIMITATIONS),
-                'privacy':{'anonymized':False,'scope':'selected_bssid','raw_payload_included':False},'extensions':{}}
+                'privacy':{'anonymized':False,'scope':'selected_bssid','raw_payload_included':False},'extensions':extensions}
 
 def anonymize(data):
     """Sharing projection: remove identifiers, SSID octets, absolute times and capture fingerprint."""
@@ -123,6 +166,9 @@ def anonymize(data):
     collection = result.get('extensions', {}).get('collection')
     if collection:
         collection['target_bssid'] = '02:00:00:00:00:01'
+    if connected := result.get('extensions', {}).get('connected_assessment'):
+        connected.pop('local', None)
+    result.get('extensions', {}).pop('passive_failure', None)
     for v in result['advertised_security']:
         v['features']['ssid']['value']=safe_ssid.copy()
     origin=result['capture_metadata']['start_epoch']
@@ -136,7 +182,8 @@ def anonymize(data):
         elif isinstance(value,list):
             for item in value: scrub(item)
     scrub(result)
-    result['capture_metadata']['time_basis']='seconds_relative_to_first_target_frame'
+    if result['assessment_mode'] != 'connected_only':
+        result['capture_metadata']['time_basis']='seconds_relative_to_first_target_frame'
     result['privacy']['anonymized']=True
     result['capture_limitations'].append(SHARING_LIMITATION)
     return result
