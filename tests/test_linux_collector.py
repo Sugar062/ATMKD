@@ -297,7 +297,10 @@ def test_live_lifecycle_always_releases_helper(monkeypatch, tmp_path, finish):
     adapter = {"id": "wlx123", "phy": "phy1", "bus": "USB", "monitor_supported": True, "device_path": "/usb/1",
                "mac": "02:11:22:33:44:66", "channels": [{"frequency_mhz": 2412}]}
     target = SimpleNamespace(bssid=BSSID, interface_id="wlx123", metadata={"frequency_mhz": "2412.0"})
-    monkeypatch.setattr(live, "discover_adapters", lambda cancel: [adapter])
+    monkeypatch.setattr(live, "scan", lambda *args: SimpleNamespace(interfaces=[adapter], access_points=[target]))
+    target.metadata["frequency_mhz"] = 2412
+    monkeypatch.setattr(live, "receive_count", lambda interface: 0)
+    monkeypatch.setattr(live, "read_stderr", lambda handle: "Packets captured: 1")
     monkeypatch.setattr(live, "HELPER", SimpleNamespace(is_file=lambda: True, stat=lambda: SimpleNamespace(st_uid=0, st_mode=0o644)))
     monkeypatch.setattr(live, "tool", lambda name: name)
     monkeypatch.setattr(live.time, "sleep", lambda seconds: None)
@@ -308,7 +311,9 @@ def test_live_lifecycle_always_releases_helper(monkeypatch, tmp_path, finish):
     proc.poll.side_effect = [None, 0, 0]
     if finish == "dumpcap_error": proc.returncode = 1
     if finish == "lease_error": lease.returncode = 1
-    monkeypatch.setattr(live.subprocess, "Popen", Mock(side_effect=[lease, proc]))
+    probe = Mock(returncode=0)
+    probe.poll.return_value = 0
+    monkeypatch.setattr(live.subprocess, "Popen", Mock(side_effect=[lease, probe, proc]))
     instance, cancel = live.LiveCapture(), threading.Event()
     def report(text):
         if text.startswith("CAPTURING:"):
@@ -322,18 +327,48 @@ def test_live_lifecycle_always_releases_helper(monkeypatch, tmp_path, finish):
         assert instance.run(adapter, target, 30, path, cancel, report) == path
     assert lease.stdin.closed and lease.wait.called and not instance.active
     assert live.subprocess.Popen.call_args_list[0].args[0][-3:] == ["wlx123", "2412", "30"]
+    probe_args = live.subprocess.Popen.call_args_list[1].args[0]
+    final_args = live.subprocess.Popen.call_args_list[2].args[0]
+    assert probe_args[probe_args.index("-f") + 1] == final_args[final_args.index("-f") + 1]
+    assert probe_args[probe_args.index("-c") + 1] == "1"
+    assert "duration:5" in probe_args and "duration:30" in final_args
+    assert not Path(probe_args[-1]).exists()
 
 
 def test_live_rejects_changed_phy_before_starting_helper(monkeypatch, tmp_path):
     adapter = {"id": "wlx123", "phy": "phy2", "device_path": "/usb/1"}
     target = SimpleNamespace(bssid=BSSID)
     monkeypatch.setattr(live, "tool", lambda name: name)
-    monkeypatch.setattr(live, "discover_adapters", lambda cancel: [dict(adapter, phy="phy3")])
+    adapter["bus"] = "USB"
+    target.interface_id = "wlx123"
+    target.metadata = {"frequency_mhz": 2412}
+    monkeypatch.setattr(live, "scan", lambda *args: SimpleNamespace(interfaces=[dict(adapter, phy="phy3")]))
     popen = Mock()
     monkeypatch.setattr(live.subprocess, "Popen", popen)
     with pytest.raises(ValueError, match="Adapter removed or changed"):
         live.LiveCapture().run(adapter, target, 30, tmp_path / "capture.pcapng", threading.Event())
     popen.assert_not_called()
+
+
+@pytest.mark.parametrize("error,attempts", [
+    (live.ReceiveNotReady("no USB RX"), 2),
+    (ValueError("NO_EVIDENCE"), 1),
+    (RuntimeError("dumpcap failed"), 1),
+])
+def test_capture_retries_only_receive_initialization(monkeypatch, tmp_path, error, attempts):
+    adapter = {"id": "wlx123", "bus": "USB"}
+    target = SimpleNamespace(bssid=BSSID, interface_id="wlx123", metadata={"frequency_mhz": 2412})
+    instance = live.LiveCapture()
+    monkeypatch.setattr(live, "tool", lambda name: name)
+    monkeypatch.setattr(live, "HELPER", SimpleNamespace(is_file=lambda: True, stat=lambda: SimpleNamespace(st_uid=0, st_mode=0o644)))
+    verify = Mock()
+    capture = Mock(side_effect=error)
+    monkeypatch.setattr(instance, "_verify_target", verify)
+    monkeypatch.setattr(instance, "_capture_attempt", capture)
+    with pytest.raises(type(error), match=str(error)):
+        instance.run(adapter, target, 30, tmp_path / "capture.pcapng", threading.Event())
+    assert verify.call_count == capture.call_count == attempts
+    assert not instance.active
 
 
 def test_evidence_quality_not_just_frame_count():

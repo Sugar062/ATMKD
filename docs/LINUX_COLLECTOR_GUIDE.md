@@ -37,6 +37,8 @@ type mgt subtype beacon and wlan addr3 SELECTED_BSSID
 
 Chỉ lưu Beacon mục tiêu, không lưu Probe Response có địa chỉ client, EAPOL, authentication/association, data payload hoặc control traffic. File PCAPNG có mode 0600 trên Linux; thư mục do người dùng chọn cần riêng tư. Giới hạn: 300 giây, 16 MiB, 20000 frame, snaplen 4096 byte; driver/libpcap phải hỗ trợ filter và radiotap, nếu không báo lỗi thay vì fallback sang Ethernet hoặc capture không lọc. Progress hiển thị elapsed, thời lượng và bytes; frame count chỉ xác nhận sau TShark parse.
 
+Trước khi bật monitor, ứng dụng yêu cầu NetworkManager quét lại trên USB và đối chiếu BSSID cùng tần số đã chọn. Sau khi helper xác nhận monitor và tần số, dumpcap có tối đa 5 giây để nhận một Beacon mục tiêu bằng cùng bộ lọc. File kiểm tra tạm được xóa và thời gian thu chính chỉ bắt đầu sau khi nhận Beacon. Nếu cả Beacon lẫn bộ đếm RX của USB đều không tăng, ứng dụng khôi phục USB và thử khởi tạo lại một lần. Lỗi dumpcap, lỗi khôi phục và thiếu Beacon khi bộ đếm RX vẫn tăng được báo riêng. Xem `logs/secure_wave.log` để đối chiếu exit code, stderr, PHY, tần số và chênh lệch bộ đếm RX.
+
 Stop gửi SIGINT dumpcap để kết thúc file, rồi xử lý phần đã thu. Cancel không công bố evidence. Cả hai đóng stdin lease để helper restore. Helper có deadline độc lập duration + 30 giây sau READY, và cleanup trong finally. Đóng GUI yêu cầu cancel và chờ worker; hard crash GUI gây EOF cho helper. Không bảo đảm recovery khi helper bị SIGKILL, mất điện hoặc USB đã bị rút. Lỗi khôi phục được hiển thị, không báo thành công.
 
 ## Pipeline và schema
