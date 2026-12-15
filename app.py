@@ -59,6 +59,9 @@ def main() -> int:
 
         verify_environment(logger)
 
+        from ai_core.providers.qwen import configure_default
+
+        configure_default()
         from gui.main_window import MainWindow
 
         window = MainWindow()

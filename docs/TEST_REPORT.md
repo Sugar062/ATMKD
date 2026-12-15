@@ -1,6 +1,10 @@
 # Báo cáo kiểm thử
 
-## Kết quả trên branch hiện tại
+## Kết quả tích hợp Qwen
+
+Xem [báo cáo Qwen](AI_EVALUATION_REPORT.md) về 249 bài đạt, 2 bài bỏ qua, luồng GUI với model thật và đối chiếu 11 cặp mẫu. Phần dưới lưu lại kết quả tại thời điểm bàn giao Collector.
+
+## Kết quả trên bản bàn giao Collector
 
 - **PASS** Secure Wave Analyzer và các test bổ sung, 232 passed, 0 failed. Python 3.12, TShark trên Windows.
 - **PASS** Capture tham chiếu có 2.825 frame, Management 2.472, Control 257, Data 96. Số lượng subtype Beacon 2.210, Probe Response 253, Probe Request 9, ACK 253, RTS 4, Data 78, Null Data 10, QoS Null 8. Phát hiện 13 AP.
@@ -17,7 +21,7 @@ Trên 13 AP, kích thước Compact JSON trung vị là 3.816 byte. Ước lư�
 ## Chưa kiểm thử
 
 - **NOT TESTED** Linux Live Capture/monitor mode và phần cứng Ubuntu từ phiên Windows. Import capture offline đã được xác minh.
-- **NOT TESTED** Inference bằng Qwen hoặc provider thật. Repository chưa có model/provider.
+- **NOT TESTED** Inference bằng model thật ở thời điểm bàn giao Collector. Nhánh Qwen đã bổ sung kiểm thử này.
 
 ## Phạm vi xác minh
 

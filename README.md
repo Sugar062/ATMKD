@@ -2,12 +2,12 @@
 
 Ứng dụng desktop Tkinter để quét Wi-Fi trên Windows, giữ luồng Security Rules hiện tại và phân tích bằng chứng thụ động từ PCAP/PCAPNG. Capture Evidence được tích hợp trong cùng ứng dụng. Ứng dụng tạo Full Evidence 1.0.0, Compact Evidence và Knowledge Context để chuyển cho AI Analyzer.
 
-Chưa có model AI trong repository. Khi chưa cấu hình provider, Dashboard và trang Capture Evidence hiển thị AI Model Not Configured, không tạo kết quả giả.
+Trang **Capture Evidence** dùng Qwen3-VL 2B qua Ollama cục bộ. Xem [cách cài đặt và demo TestAP](docs/AI_MODEL_GUIDE.md) và [kết quả thực nghiệm](docs/AI_EVALUATION_REPORT.md). Model được nạp khi phân tích lần đầu. Hãy đối chiếu nhận định kỹ thuật với bằng chứng dù kết quả đã qua kiểm tra JSON và ID.
 
 ## Chạy ứng dụng
 
 ~~~powershell
-git clone -b main git@github.com:Sugar062/ATMKD.git
+git clone -b feature/qwen-provider git@github.com:Sugar062/ATMKD.git
 cd ATMKD
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python app.py
 ~~~
 
-Nếu đã clone, dùng `git switch main` và `git pull --ff-only origin main`. Nếu launcher không nhận Python 3.12, thay `py -3.12` bằng đường dẫn interpreter 3.12 có Tk. Nếu PowerShell chặn kích hoạt, sau khi tạo môi trường chạy trực tiếp
+Nếu đã clone, lưu thay đổi cục bộ, chạy `git fetch origin`, `git switch feature/qwen-provider` rồi `git pull --ff-only origin feature/qwen-provider`. Python 3.13 có Tk cũng đã chạy được. Nếu PowerShell chặn kích hoạt, sau khi tạo môi trường chạy trực tiếp
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -25,6 +25,8 @@ Nếu đã clone, dùng `git switch main` và `git pull --ff-only origin main`. 
 Nhập capture cần Wireshark/TShark. TShark chỉ xuất các trường metadata trong allowlist, không xuất packet payload. Chỉ xử lý capture hoặc mạng người dùng được phép đánh giá.
 
 ## Luồng Capture Evidence
+
+Mở Ollama với model `qwen3-vl:2b` đã cài. Để thử ngoại tuyến, tạo mẫu bằng `.\.venv\Scripts\python.exe -m scripts.create_demo_capture` rồi chọn **Capture Evidence → Import PCAP / PCAPNG → demo.pcapng → TestAP → Run AI Analysis**. Đọc kết quả tại **AI Analysis**. Có thể bỏ chọn **Retrieve Knowledge** để chạy lần nữa trên cùng dữ liệu.
 
 Mở trang Capture Evidence, nhập PCAP/PCAPNG, chọn AP rồi xem Evidence Review, Compact AI JSON và Knowledge được truy xuất. Có thể xuất Full Evidence đã ẩn danh. Compact Evidence không gửi SSID/BSSID, hash capture hoặc số thứ tự từng frame. Nó vẫn giữ biến thể, trạng thái chưa biết, xung đột, mốc thời gian tương đối và Evidence ID. Dữ liệu AP quảng bá không xác nhận cơ chế mà client đã thương lượng.
 
