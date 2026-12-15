@@ -14,22 +14,36 @@ from gui import main_window
 from tests.wifi_evidence.fixtures import synthetic_assessment
 
 
+@pytest.fixture(scope="module")
+def window(tmp_path_factory):
+    # Reuse one Tcl interpreter on Windows, with a fresh Capture Evidence page per test.
+    db = tmp_path_factory.mktemp("qwen-ui") / "gui.db"
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(main_window, "settings", dataclasses.replace(main_window.settings, db_path=db))
+        try:
+            root = main_window.MainWindow()
+        except tk.TclError as error:
+            if os.getenv("SWA_QWEN_E2E") == "1":
+                raise
+            pytest.skip(str(error))
+        root.withdraw()
+        try:
+            yield root
+        finally:
+            root.destroy()
+
+
 @pytest.fixture
-def page(tmp_path, monkeypatch):
+def page(window, monkeypatch):
     reset_analyzer()
-    monkeypatch.setattr(main_window, "settings", dataclasses.replace(main_window.settings, db_path=tmp_path / "gui.db"))
     monkeypatch.setattr("tkinter.messagebox.showerror", Mock())
     monkeypatch.setattr("tkinter.messagebox.showinfo", Mock())
-    try:
-        window = main_window.MainWindow()
-    except tk.TclError as error:
-        pytest.skip(str(error))
-    window.withdraw()
     window.show_page("Capture Evidence")
     try:
         yield window._pages["Capture Evidence"]
     finally:
-        window.destroy()
+        window.show_page("Dashboard")
+        window._pages.pop("Capture Evidence").destroy()
         reset_analyzer()
 
 
