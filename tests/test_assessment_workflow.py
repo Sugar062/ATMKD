@@ -68,7 +68,8 @@ def test_private_run_and_replay(offline, tmp_path, monkeypatch):
     assert second["folder"] != folder and second["ai_status"] == "AI Input Ready"
     # New dataset collection does not invoke a configured provider.
     provider.analyze.assert_called_once_with(**payload)
-    assert workflow.analyze_saved(second["folder"]) == "AI analysis failed"
+    assert workflow.analyze_saved(second["folder"]) == "AI analysis failed: private"
+    assert json.loads((second["folder"] / "manifest.json").read_text())["ai_error"] == "private"
     assert not (second["folder"] / "ai_output.json").exists()
     assert (second["folder"] / "ai_input.json").exists()
 

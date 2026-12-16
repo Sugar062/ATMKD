@@ -1,0 +1,6 @@
+# Optional CUDA inference dependencies for a local Qwen3 base + PEFT adapter.
+# Install a PyTorch CUDA wheel matching the target machine before this file.
+transformers>=4.57,<5
+peft>=0.18,<1
+bitsandbytes>=0.48,<1
+accelerate>=1.10,<2

@@ -7,6 +7,7 @@ from dataclasses import asdict
 from tkinter import ttk, filedialog, simpledialog, messagebox
 from ai_core.analyzer import configure_analyzer, get_analyzer, is_configured, reset_analyzer
 from ai_core.providers.openai_compatible import CaptureOpenAIAnalyzer
+from ai_core.providers.local_qwen import LocalQwenAnalyzer
 from secure_wave.ai.config_import import read_config, import_provider
 from secure_wave.ai.credentials import delete_key, read_key, read_headers, store_key, store_headers
 from secure_wave.ai.provider import OpenAICompatible, ProviderSettings, ProviderError, origin, validate_headers
@@ -96,6 +97,8 @@ class SettingsPage(Page):
                    command=self.enable_capture_ai).pack(side="left",padx=(0,6),pady=(7,0))
         ttk.Button(capture_ai, text="Disable Capture AI",
                    command=self.disable_capture_ai).pack(side="left",pady=(7,0))
+        ttk.Button(capture_ai, text="Enable Local Qwen QLoRA",
+                   command=self.enable_local_qwen).pack(side="left",padx=(8,0),pady=(7,0))
         self.refresh()
         form.columnconfigure(1,weight=1);self.advanced.columnconfigure(1,weight=1)
         self.values["api_protocol"].trace_add("write",lambda *_:self.protocol_changed())
@@ -142,6 +145,23 @@ class SettingsPage(Page):
             reset_analyzer()
             self.app.settings_capture_analyzer = None
             self.capture_ai_label()
+
+    def enable_local_qwen(self):
+        if not self.editable():
+            return
+        try:
+            analyzer = LocalQwenAnalyzer.from_environment()
+            if not text_dialog(self, "Enable Local Qwen QLoRA",
+                               f"Base model · {analyzer.base_model}\nLoRA adapter · {analyzer.adapter}\n"
+                               f"Output limit · {analyzer.max_new_tokens} tokens\n\n"
+                               "Analyze with AI will run inference locally through CUDA. No model request is sent to an API endpoint.",
+                               confirm=True):
+                return
+            configure_analyzer(analyzer)
+            self.app.settings_capture_analyzer = analyzer
+            self.capture_ai_status.configure(text="Local Qwen QLoRA is enabled for this session.")
+        except Exception as exc:
+            messagebox.showerror("Local Qwen QLoRA", str(exc), parent=self)
 
     def clear_settings_capture_ai(self):
         if get_analyzer() is getattr(self.app, "settings_capture_analyzer", None):
