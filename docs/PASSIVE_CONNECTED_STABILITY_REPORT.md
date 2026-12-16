@@ -1,6 +1,8 @@
 # Báo cáo ổn định Passive và Connected Assessment
 
-Nhánh `feature/advanced-passive`, HEAD `0e00d1a`, Ubuntu với kernel `7.0.0-44-generic`. Thiết bị TP-Link TL-WN722N dùng `rtl8xxxu`, trên `wlxe443cf40dbf2`. Phạm vi RF của nghiệm thu là AP lab Watashi wa Duong desu. AP lab đổi sang kênh 1 / 2412 MHz trong lần kiểm tra ngày 2026-12-16; các số liệu cũ dùng 2462 MHz. Card `wlp2s0` giữ kết nối Internet.
+> Correction 2026-12-16: the historical assertion that RX URB exhaustion is the established root cause is withdrawn pending runtime proof. The later pool-recovery patch and CVE-2026-80947 are different fixes. See ghi chép điều tra cục bộ and ghi chép điều tra cục bộ. The old measurements below remain historical reports.
+
+Nhánh `feature/advanced-passive`, HEAD `0e00d1a`, Ubuntu với kernel `7.0.0-44-generic`. Thiết bị TP-Link TL-WN722N dùng `rtl8xxxu`, trên `USB thử nghiệm`. Phạm vi RF của nghiệm thu là AP lab AP thử nghiệm. AP lab đổi sang kênh 1 / 2412 MHz trong lần kiểm tra ngày 2026-12-16; các số liệu cũ dùng 2462 MHz. Card `wlp2s0` giữ kết nối Internet.
 
 ## Kết luận
 
@@ -10,7 +12,7 @@ Passive và Connected hoạt động độc lập ổn định 5/5 lần trên t
 
 ## Cập nhật điều tra 2026-12-16
 
-AP lab được bật lại ở kênh 1 / 2412 MHz, cùng BSSID `82:82:75:ae:ae:85`. Kiểm thử độc lập với ứng dụng (chỉ `iw`, `ip`, `tcpdump`, `nmcli`) cho kết quả:
+AP lab được bật lại ở kênh 1 / 2412 MHz, cùng BSSID `BSSID đã ẩn`. Kiểm thử độc lập với ứng dụng (chỉ `iw`, `ip`, `tcpdump`, `nmcli`) cho kết quả:
 
 - 5 chu kỳ Managed → Monitor → Managed: **2/5 chu kỳ nhận Beacon** (14 và 14 Beacon), **3/5 chu kỳ RX 0** (0 Beacon, RX delta 0, URB delta 0). Trong chu kỳ lỗi, interface vẫn `type monitor`, `UP`, đúng kênh 2412 MHz và đúng MAC.
 - Khi RX 0, các cách phục hồi đều không tất định: retune cùng tần số/HT20/đổi kênh rồi quay lại → 0; xóa/tạo lại monitor interface → 0; unbind/rebind riêng interface USB → 0; USB reset → 0 ở một lần và 9 Beacon ở lần khác; reload module `rtl8xxxu` → 12 Beacon ở một lần và 0 ở lần khác.
@@ -47,7 +49,7 @@ Hồ sơ lỗi và log trước sửa ghi nhận các lần Monitor Mode đã đ
 
 ## Kết quả kiểm thử thiết bị thật
 
-Tất cả lượt dùng AP lab Watashi wa Duong desu, 2462 MHz, chỉ USB rời. Mật khẩu nhập qua hộp thoại desktop, không lưu vào mã nguồn, log, Assessment hay tham số tiến trình. Mỗi lượt lưu trong thư mục tạm riêng ngoài Assessment History. Các lượt ngoài GUI dùng helper của ứng dụng và quyền sudo đã có sẵn; hộp thoại Polkit thật không được đo trong ma trận. Không gọi AI API.
+Tất cả lượt dùng AP lab AP thử nghiệm, 2462 MHz, chỉ USB rời. Mật khẩu nhập qua hộp thoại desktop, không lưu vào mã nguồn, log, Assessment hay tham số tiến trình. Mỗi lượt lưu trong thư mục tạm riêng ngoài Assessment History. Các lượt ngoài GUI dùng helper của ứng dụng và quyền sudo đã có sẵn; hộp thoại Polkit thật không được đo trong ma trận. Không gọi AI API.
 
 ### Passive liên tiếp (candidate có `otherbss`)
 
@@ -117,8 +119,8 @@ Tất cả lượt dùng AP lab Watashi wa Duong desu, 2462 MHz, chỉ USB rời
 
 ## Trạng thái thiết bị sau kiểm thử
 
-- USB `wlxe443cf40dbf2`: `type managed`, `Not connected.`, NetworkManager state `disconnected`.
-- Card tích hợp `wlp2s0`: connected, địa chỉ liên kết giữ nguyên qua mọi lượt; default route IPv4 qua `wlp2s0` (`192.168.1.1`), IPv6/DNS không đổi theo kiểm tra từng lượt.
+- USB `USB thử nghiệm`: `type managed`, `Not connected.`, NetworkManager state `disconnected`.
+- Card tích hợp `wlp2s0`: connected, địa chỉ liên kết giữ nguyên qua mọi lượt; default route IPv4 qua `wlp2s0`, IPv6/DNS không đổi theo kiểm tra từng lượt.
 - Không còn tiến trình `dumpcap` hay `linux_monitor_helper.py` chạy nền.
 
 ## Toàn vẹn dữ liệu Assessment cũ
@@ -128,7 +130,7 @@ Chỉ đọc và băm, không sửa/xóa/đổi tên/di chuyển bất kỳ hồ
 | Vị trí | Số tệp | Tree SHA-256 | Mtime mới nhất |
 |---|---|---|---|
 | `Documents/Secure-Wave-Analyzer/Assessments` | 87 | `335ccae21e7990ca13d366747c3cef035aeeb84eb96bcf60fe281e2d4f8dfe7e` | 2026-12-15 23:05 |
-| `Desktop/WiFi_Assessments/assessments` | 68 | `19e30e5fae6a485bbefd3ee92523296e14910e89292793f8d1bf4aa646f84990` | 2026-12-15 20:57 |
+| `Kho legacy cục bộ` | 68 | `19e30e5fae6a485bbefd3ee92523296e14910e89292793f8d1bf4aa646f84990` | 2026-12-15 20:57 |
 | `Desktop/WiFi_Assessments (2)/assessments` | 68 | như trên | 2026-12-15 20:57 |
 | `Desktop/WiFi_Assessments (3)/assessments` | 68 | như trên | 2026-12-15 20:57 |
 | `Desktop/WiFi_Assessments (4)/assessments` | 68 | như trên | 2026-12-15 20:57 |

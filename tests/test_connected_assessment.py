@@ -90,6 +90,9 @@ class Bus:
         assert (interface, bssid) == (USB, BSSID)
         return "OPEN" if self.open else "WPA2-PSK"
 
+    def verify_secret(self, profile, expected):
+        assert profile == "/our-profile" and expected == SECRET
+
     def cleanup(self, profile, activation):
         self.cleaned.append((profile, activation))
         self.active = False
@@ -172,12 +175,120 @@ def test_credentials_only_via_child_stdin_and_discarded(monkeypatch, caplog):
     assert popen.call_args.kwargs["stderr"] == subprocess.DEVNULL
 
 
+def test_parent_preserves_cancellation_after_worker_cleanup(monkeypatch):
+    cancel = threading.Event()
+    process = Mock()
+    process.returncode = 0
+    process.poll.return_value = 0
+
+    def communicate(**kwargs):
+        cancel.set()
+        return json.dumps(nm.failed("cancelled")).encode(), b""
+
+    process.communicate.side_effect = communicate
+    monkeypatch.setattr(connected.subprocess, "Popen", Mock(return_value=process))
+    credential = ConnectedRequest(SECRET)
+    with pytest.raises(InterruptedError, match="cancelled"):
+        connected.connect_usb({"id": USB, "device_path": "/usb/path"},
+                              SimpleNamespace(ssid="MyLab", bssid=BSSID, metadata={"frequency_mhz": 2412}),
+                              credential, cancel)
+    assert credential.secret == ""
+
+
 def test_connected_cancel_deactivates_its_own_profile(offline):
     bus = Bus()
     with pytest.raises(InterruptedError):
         nm.collect(bus, request(), lambda: bus.active)
     assert bus.cleaned == [("/our-profile", "/our-active")]
     assert not bus.active
+
+
+@pytest.mark.parametrize("state,outcome", [(60, "authentication_unconfirmed"), (50, "ap_unavailable")])
+def test_waiting_for_authentication_is_not_reported_as_missing_ap(state, outcome):
+    bus = Mock()
+    bus.properties.return_value = {"StateReason": [state, 0], "ActiveConnection": "/our-active", "Interface": USB}
+    now = [0]
+
+    def sleep(seconds):
+        now[0] += seconds
+
+    with pytest.raises(nm.Unavailable, match=outcome):
+        nm.wait_for_link(bus, "/usb", "/our-active", USB, TARGET, lambda: False,
+                         sleep=sleep, clock=lambda: now[0])
+
+
+def test_transient_need_auth_does_not_abort_supplied_credential():
+    bus = Bus()
+    bus.active = True
+    original = bus.properties
+    pending = [True]
+
+    def properties(path, interface):
+        result = original(path, interface)
+        if interface == nm.DEVICE and pending:
+            pending.pop()
+            result["StateReason"] = [60, 0]
+        return result
+
+    bus.properties = properties
+    result, completed = nm.wait_for_link(bus, "/usb", "/our-active", USB, TARGET,
+                                          lambda: False, sleep=lambda seconds: None)
+    assert completed and result["Interface"] == USB
+
+
+@pytest.mark.parametrize("value", [SECRET, "replaced-by-an-agent", None])
+def test_profile_secret_comparison_never_exports_credentials(value):
+    bus = nm.NetworkManager.__new__(nm.NetworkManager)
+    bus.call = Mock(return_value=({"802-11-wireless-security": {"psk": value}},))
+    if value == SECRET:
+        bus.verify_secret("/our-profile", SECRET)
+    else:
+        with pytest.raises(nm.Unavailable, match="authentication_unconfirmed") as failure:
+            bus.verify_secret("/our-profile", SECRET)
+        assert SECRET not in str(failure.value)
+
+
+def test_replaced_secret_cannot_publish_connected_evidence(offline):
+    bus = Bus()
+    bus.verify_secret = Mock(side_effect=[None, nm.Unavailable("authentication_unconfirmed")])
+    with pytest.raises(nm.Unavailable, match="authentication_unconfirmed"):
+        nm.collect(bus, request(), lambda: False)
+    assert bus.cleaned == [("/our-profile", "/our-active")] and not bus.active
+
+
+def test_supplied_secret_uses_only_client_bound_volatile_profile():
+    profile = nm.profile_settings(USB, b"MyLab", bytes.fromhex(BSSID.replace(":", "")),
+                                  "wpa-psk", SECRET, TABLE, 9001)
+    assert profile["802-11-wireless-security"]["psk"] == ("s", SECRET)
+    assert profile["802-11-wireless-security"]["psk-flags"] == ("u", 0)
+    assert profile["802-11-wireless-security"]["wps-method"] == ("u", 1)
+    assert nm.OPTIONS == {"persist": ("s", "volatile"), "bind-activation": ("s", "dbus-client")}
+
+
+def test_profile_removal_does_not_finish_cleanup_before_usb_is_idle(monkeypatch):
+    bus = nm.NetworkManager.__new__(nm.NetworkManager)
+    bus.session_device = "/usb"
+    bus.call = Mock(return_value=([],))
+    device_states = iter([110, 30])
+    observed = []
+
+    def properties(path, interface):
+        if (path, interface) == (nm.ROOT, nm.NM):
+            return {"ActiveConnections": []}
+        assert path == "/usb"
+        if interface == nm.DEVICE:
+            state = next(device_states)
+            observed.append(state)
+            return {"State": state, "ActiveConnection": "/"}
+        assert interface == nm.WIFI
+        return {"ActiveAccessPoint": "/"}
+
+    bus.properties = properties
+    sleep = Mock()
+    monkeypatch.setattr(nm.time, "sleep", sleep)
+    bus.cleanup("/our-profile", "/our-active")
+    assert observed == [110, 30]
+    sleep.assert_called_once_with(.1)
 
 
 def test_enterprise_and_owe_require_supported_credentials(offline):
@@ -277,6 +388,12 @@ def test_staged_workflow_and_privacy(monkeypatch, tmp_path, caplog, offline, sce
         if scenario == "mode_failed":
             assert sequence == ["capture_restored"]
         return
+    if scenario == "failed":
+        with pytest.raises(ValueError,match="Connected evidence unavailable"):
+            workflow.assess(*args,root=tmp_path,connected_request=spec)
+        assert not list(tmp_path.rglob('manifest.json'))
+        assert list(tmp_path.rglob('capture.pcapng')) and spec.secret==''
+        return
     result = workflow.assess(*args, root=tmp_path, connected_request=spec)
     folder = result["folder"]
     assert len(list(folder.iterdir())) == 6
@@ -294,10 +411,6 @@ def test_staged_workflow_and_privacy(monkeypatch, tmp_path, caplog, offline, sce
         return
     assert spec.secret == "" and data["assessment_context"]["contract_version"] == "1.3.0"
     assert "evidence.connected_limits" in topics
-    if scenario == "failed":
-        assert data["connected"]["connected_security"] is None and "network.dhcp" not in topics
-        assert data["connected"]["outcome"] == "authentication_unconfirmed"
-        return
     assert {"network.dhcp", "network.dns", "wifi.negotiated_connection", "network.management_exposure",
             "network.captive_portal"} <= topics
     assert "network.guest_isolation" not in topics
@@ -331,7 +444,12 @@ def check(path, interface, method, signature, args):
     variant = GLib.Variant(signature, args)
     profile = NM.SimpleConnection.new_from_dbus(variant.get_child_value(0))
     assert profile.verify()
-    assert int(profile.get_setting_wireless_security().get_psk_flags()) == 2
+    # Secret is memory-owned by the strictly volatile profile; NOT_SAVED would
+    # request another credential from an unrelated desktop agent.
+    assert int(profile.get_setting_wireless_security().get_psk_flags()) == 0
+    assert int(profile.get_setting_wireless_security().get_wps_method()) == 1
+    options = variant.get_child_value(3).unpack()
+    assert options == {"persist": "volatile", "bind-activation": "dbus-client"}
     for family in (profile.get_setting_ip4_config(), profile.get_setting_ip6_config()):
         assert family.get_routing_rule(0).get_oifname() == "wlxmock"
         assert family.get_never_default() and family.get_ignore_auto_dns()

@@ -65,7 +65,11 @@ def profile_settings(interface, ssid, bssid, security, secret, table, priority):
         if not secret:
             raise Unavailable("authentication_unconfirmed")
         record["802-11-wireless-security"] = {
-            "key-mgmt": ("s", security), "psk": ("s", secret), "psk-flags": ("u", 2),
+            # NOT_SAVED asks session agents for a new secret and can replace the
+            # caller's credential. The profile itself is strictly volatile and
+            # client-bound (OPTIONS), so keep this secret in NM memory only.
+            "key-mgmt": ("s", security), "psk": ("s", secret), "psk-flags": ("u", 0),
+            "wps-method": ("u", 1),  # Do not enroll via WPS or fetch another credential.
         }
     for version, family in ((4, socket.AF_INET), (6, socket.AF_INET6)):
         record[f"ipv{version}"] = {
@@ -97,6 +101,7 @@ class NetworkManager:
         def variants(mapping):
             return {key: self.variant(signature, [variants(rule) for rule in value] if signature == "aa{sv}" else value)
                     for key, (signature, value) in mapping.items()}
+        self.session_device = device
         return self.call(ROOT, NM, "AddAndActivateConnection2", "(a{sa{sv}}ooa{sv})",
                          ({key: variants(group) for key, group in profile.items()}, device, ap, variants(OPTIONS)))[:2]
 
@@ -118,9 +123,26 @@ class NetworkManager:
             active = self.properties(ROOT, NM)["ActiveConnections"]
             profiles = self.call(ROOT + "/Settings", NM + ".Settings", "ListConnections")[0]
             if activation not in active and profile not in profiles:
-                return
+                # Object removal can precede device/supplicant deactivation.
+                # Do not release the USB lease while NM still owns an active AP.
+                props = self.properties(self.session_device, DEVICE)
+                wifi = self.properties(self.session_device, WIFI)
+                if props["State"] == 30 and props["ActiveConnection"] == "/" and wifi["ActiveAccessPoint"] == "/":
+                    return
             time.sleep(0.1)
         raise Unavailable("cleanup_unconfirmed")
+
+    def verify_secret(self, profile, expected):
+        # Only inspect our own volatile profile. GetSecrets does not prompt the
+        # user. Never return its contents or include them in an exception/log.
+        try:
+            settings = self.call(profile, SETTINGS, "GetSecrets", "(s)", ("802-11-wireless-security",))[0]
+            actual = settings.get("802-11-wireless-security", {}).get("psk")
+            matches = isinstance(actual, str) and secrets.compare_digest(actual.encode(), expected.encode())
+        except Exception:
+            raise Unavailable("authentication_unconfirmed") from None
+        if not matches:
+            raise Unavailable("authentication_unconfirmed")
 
     def auth_mode(self, interface, bssid):
         try:
@@ -262,11 +284,13 @@ def failed(outcome):
 def wait_for_link(bus, device, activation, interface, target, cancelled, sleep=time.sleep, clock=time.monotonic):
     deadline = clock() + 25
     verified = None
+    last_state = None
     while clock() < deadline:
         if cancelled():
             raise InterruptedError
         props = bus.properties(device, DEVICE)
         state, reason = props["StateReason"]
+        last_state = state
         if props["ActiveConnection"] not in (activation, "/") or props["Interface"] != interface:
             raise Unavailable("adapter_changed")
         if state == 120 or (verified and state < 70):
@@ -294,6 +318,8 @@ def wait_for_link(bus, device, activation, interface, target, cancelled, sleep=t
         sleep(0.25)
     if verified is not None:
         return verified, False
+    if last_state == 60:  # NM_DEVICE_STATE_NEED_AUTH, still pending at timeout
+        raise Unavailable("authentication_unconfirmed")
     raise Unavailable("ap_unavailable")
 
 
@@ -354,8 +380,9 @@ def collect(bus, request, cancelled):
     if requires_secret != bool(request.get("secret")) or (expected_methods and method not in expected_methods):
         raise Unavailable("security_changed")
     table, priority = choose_policy()
+    credential = request.pop("secret", "")
     profile_data = profile_settings(interface, ap["Ssid"], bytes.fromhex(target["bssid"].replace(":", "")),
-                                    method, request.pop("secret", ""), table, priority)
+                                    method, credential, table, priority)
     profile = activation = None
     try:
         if cancelled():
@@ -368,6 +395,8 @@ def collect(bus, request, cancelled):
             profile, activation = bus.activate(profile_data, device, access_point)
         finally:
             profile_data.pop("802-11-wireless-security", None)
+        if requires_secret:
+            bus.verify_secret(profile, credential)
         props, completed = wait_for_link(bus, device, activation, interface, target, cancelled)
         route_guard(interface, table)
         resolver_guard(bus, interface)
@@ -398,12 +427,15 @@ def collect(bus, request, cancelled):
         has_address = any(not ipaddress.ip_interface(value).ip.is_link_local
                           for family in network.values() for value in family["addresses"])
         complete = completed and stable and has_address
+        if requires_secret:
+            bus.verify_secret(profile, credential)
         return {"status": "completed" if complete else "incomplete",
                 "outcome": "verified" if complete else "ip_configuration_unconfirmed",
                 "link": {"bssid": target["bssid"], "protocol": protocol, "akm": akm,
                          "cipher": None, "pmf": None, "stability": "held_during_sample" if stable else "unknown"},
                 "network": network, "checks": results}
     finally:
+        credential = ""
         if profile and activation:
             try:
                 bus.cleanup(profile, activation)

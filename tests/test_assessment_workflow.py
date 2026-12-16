@@ -39,7 +39,7 @@ def test_private_run_and_replay(offline, tmp_path, monkeypatch):
     result = workflow.assess(USB, AP, threading.Event(), stages.append, root=tmp_path)
     folder = result["folder"]
     assert stages == ["Preparing Capture", "Collecting Evidence · test", "Extracting Security Features",
-                      "Building Compact Evidence", "Retrieving Knowledge", "Saving Assessment files",
+                      "Building Compact Evidence", "Retrieving Knowledge", "Validating assessment output...", "Saving Assessment files",
                       "Checking Assessment files", "Publishing Assessment", "AI Input Ready"]
     assert result["ai_status"] == "AI Model Not Configured"
     assert folder.stat().st_mode & 0o777 == 0o700
@@ -96,6 +96,19 @@ def test_no_publication_on_failure(offline, tmp_path, monkeypatch, failure):
     assert failure_record["status"] == ("cancelled" if failure == "cancel" else "failed")
     assert failure_record["reason"]
     assert not list((tmp_path / STAGING_DIR).iterdir())
+
+
+def test_failed_readiness_archives_measured_rx_diagnostic(offline, tmp_path, monkeypatch):
+    from collector.usb_session import ReceptionUnavailable
+
+    monkeypatch.setattr(workflow.LiveCapture, "run", Mock(side_effect=ReceptionUnavailable([0, 0, 0])))
+    with pytest.raises(ReceptionUnavailable):
+        workflow.assess(USB, AP, threading.Event(), lambda text: None, root=tmp_path)
+    (diagnostic,) = tmp_path.rglob("failure.json")
+    record = json.loads(diagnostic.read_text())
+    assert record["usb_reception"] == {"outcome": "rx_silent", "rx_deltas": [0, 0, 0]}
+    assert {path.name for path in diagnostic.parent.iterdir()} == {"failure.json"}
+    assert not list(tmp_path.rglob("ai_input.json"))
 
 
 @pytest.mark.parametrize("header_only", [False, True])
@@ -181,7 +194,9 @@ def test_tk_scanner_to_results_with_offline_beacon(monkeypatch, tmp_path):
         # One synthetic 802.11 Beacon for TestAP, never transmitted.
         frame = bytes.fromhex("80000000 ffffffffffff 021122334455 021122334455 0000 "
                               "0000000000000000 6400 0100 0006546573744150 030101")
-        subprocess.run(["text2pcap", "-q", "-l", "105", "-", str(path)],
+        from tests.wifi_evidence.passive_packets import RADIO
+        frame=RADIO+frame  # Live Monitor captures carry frequency provenance.
+        subprocess.run(["text2pcap", "-q", "-l", "127", "-", str(path)],
                        input="0000 " + frame.hex(" ") + "\n", text=True, check=True)
 
     monkeypatch.setattr(workflow.LiveCapture, "run", staticmethod(offline_beacon))

@@ -1,12 +1,14 @@
 # Tiến độ khắc phục Passive và Connected Assessment
 
+> Superseded by ghi chép điều tra cục bộ on 2026-12-16 at HEAD `b564000`. The historical RX-URB root-cause claim below is **not proven**. A new independent RX-zero Monitor run ended with 32 RX URB cancellations, and the old kernel-version list conflates a stop-worker use-after-free with the later RX-pool recovery series. See ghi chép điều tra cục bộ. Historical measurements below are retained as reported, not revalidated results.
+
 Cập nhật lần cuối: 2026-12-16 (phiên điều tra RX). Nhánh `feature/advanced-passive`, HEAD `0e00d1a`.
 
 ## Trạng thái hiện tại
 
-- USB `wlxe443cf40dbf2`: Managed, disconnected, NetworkManager state 30.
+- USB `USB thử nghiệm`: Managed, disconnected, NetworkManager state 30.
 - `wlp2s0`: connected, default route IPv4 qua `wlp2s0`, DNS không đổi.
-- AP lab `Watashi wa Duong desu` (BSSID `82:82:75:ae:ae:85`) đã bật lại nhưng **đổi sang kênh 1 / 2412 MHz** (trước đây 2462 MHz). Các phép thử dưới đây dùng 2412 MHz theo scan hiện tại.
+- AP lab `AP thử nghiệm` (BSSID `BSSID đã ẩn`) đã bật lại nhưng **đổi sang kênh 1 / 2412 MHz** (trước đây 2462 MHz). Các phép thử dưới đây dùng 2412 MHz theo scan hiện tại.
 - Không còn tiến trình `dumpcap`/helper chạy nền.
 - Kết luận: **NOT-READY**. Nguyên nhân đã xác định là lỗi driver `rtl8xxxu` (RX URB pool), không phải lỗi tầng ứng dụng.
 

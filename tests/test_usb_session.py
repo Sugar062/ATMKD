@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from collector.usb_session import exclusive_usb
+from collector.usb_session import ReceptionUnavailable, exclusive_usb
 
 
 def acquire(interface):
@@ -40,3 +40,50 @@ def test_cancelled_assessment_releases_lease(tmp_path, monkeypatch):
             raise InterruptedError
     with ThreadPoolExecutor() as pool:
         assert pool.submit(acquire, "wlxcancel").result() == "wlxcancel"
+
+
+def test_scanner_cannot_retune_adapter_owned_by_collector(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    from collector import linux
+
+    monkeypatch.setattr("collector.usb_session.lease_directory", lambda uid: tmp_path)
+    monkeypatch.setattr(linux, "discover_adapters", lambda cancel=None: [{"id": "wlxscan"}])
+    execute = Mock(return_value="")
+    monkeypatch.setattr(linux, "execute", execute)
+    monkeypatch.setattr(linux, "tool", lambda name: name)
+    with ThreadPoolExecutor() as pool:
+        with exclusive_usb("wlxscan"):
+            with pytest.raises(RuntimeError, match="another Assessment"):
+                pool.submit(linux.scan, "wlxscan").result()
+            execute.assert_not_called()
+            # LiveCapture's preflight scan is reentrant within its own lease.
+            assert linux.scan("wlxscan").access_points == []
+        assert pool.submit(linux.scan, "wlxscan").result().access_points == []
+
+
+def test_failed_scanner_releases_adapter(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    from collector import linux
+
+    monkeypatch.setattr("collector.usb_session.lease_directory", lambda uid: tmp_path)
+    monkeypatch.setattr(linux, "discover_adapters", lambda cancel=None: [{"id": "wlxscan"}])
+    monkeypatch.setattr(linux, "tool", lambda name: name)
+    monkeypatch.setattr(linux, "execute", Mock(side_effect=InterruptedError("cancelled")))
+    with pytest.raises(InterruptedError):
+        linux.scan("wlxscan")
+    with ThreadPoolExecutor() as pool:
+        assert pool.submit(acquire, "wlxscan").result() == "wlxscan"
+
+
+@pytest.mark.parametrize("deltas,outcome", [
+    ([0, 0, 0], "rx_silent"),
+    ([0, 9, 0], "target_not_observed"),
+    ([None, None, None], "rx_counter_unavailable"),
+    ([0, -4, 0], "rx_counter_unavailable"),
+    ([], "rx_counter_unavailable"),
+])
+def test_readiness_diagnostics_do_not_infer_driver_failure(deltas, outcome):
+    failure = ReceptionUnavailable(deltas)
+    assert failure.usb_reception == {"outcome": outcome, "rx_deltas": deltas}
+    assert "NO_EVIDENCE" in str(failure) and "Main capture did not start" in str(failure)
+    assert "driver failure" not in str(failure).lower()

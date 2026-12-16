@@ -116,6 +116,7 @@ class AssessmentAttempt:
                 "status": status.lower(), "stage": self.phase, "reason": reason,
                 "error_type": type(exc).__name__, "source": self.source,
                 "finished_at": datetime.now(timezone.utc).isoformat(),
+                **({"usb_reception": exc.usb_reception} if hasattr(exc, "usb_reception") else {}),
             })
             destination = self.move_to(self.workspace(FAILED_DIR))
         except (OSError, ValueError) as storage_error:
@@ -140,7 +141,7 @@ class AssessmentAttempt:
         if capture_name is not None:
             expected.add(capture_name)
         if {item.name for item in self.folder.iterdir()} != expected:
-            raise ValueError("Assessment does not contain the required six files")
+            raise ValueError("Assessment does not contain the required files for this Assessment scope")
         if any(not (self.folder / name).is_file() or not (self.folder / name).stat().st_size for name in expected):
             raise ValueError("Assessment contains a missing or empty file")
 
@@ -160,12 +161,63 @@ class AssessmentAttempt:
         return dict(result, folder=self.move_to(self.root))
 
 
-def assess(adapter, ap, cancel, report, duration=60, *, root=None, auto_analyze=False, connected_request=None):
+class RetryCollectionRequested(Exception):
+    pass
+
+
+def validate_output(data, capture, target=None, cancel=None):
+    full=data['full']
+    validate(full)
+    validate_ai_input(dict(evidence=data['compact'],knowledge=data['knowledge']),require_context=True)
+    connected=data['compact'].get('connected')
+    if connected is not None and (connected['status']!='completed' or connected['outcome']!='verified'
+                                or not connected['connected_security']['bssid_verified']):
+        raise ValueError('Connected verification incomplete; Complete Assessment cannot be published')
+    if capture is None:
+        if full['assessment_mode']!='connected_only' or connected is None:
+            raise ValueError('Partial scope contradicts available evidence')
+        return
+    if full['assessment_mode']=='connected_only' or not data['quality']['target_observed']:
+        raise ValueError('Complete output requires real target evidence')
+    if digest(capture)!=full['capture_metadata']['sha256']:
+        raise ValueError('Capture SHA-256 mismatch')
+    # Parse the actual PCAP through the existing reader and validators again at publication.
+    assessment,targets=WifiEvidenceService().inspect_capture(capture,cancel,full.get('extensions',{}).get('collection'))
+    if target is not None:
+        provenance=full.get('extensions',{}).get('collection',{})
+        if (provenance.get('source')!='live_capture' or provenance.get('capture_profile')!='advanced_passive'
+                or provenance.get('target_bssid')!=target.bssid.lower()
+                or provenance.get('frequency_mhz')!=target.metadata.get('frequency_mhz')):
+            raise ValueError('Output acquisition provenance mismatch')
+        if connected is not None:
+            local=full.get('extensions',{}).get('connected_assessment',{}).get('local',{})
+            if local.get('connected_bssid')!=target.bssid.lower(): raise ValueError('Connected target mismatch')
+        if full['target_network']['bssid']!=target.bssid.lower(): raise ValueError('Output target mismatch')
+        for field in ('channel','frequency_mhz'):
+            if target.metadata.get(field) is not None and full['target_network'][field]!=target.metadata[field]:
+                raise ValueError('Output target channel/frequency mismatch')
+        actual=assessment.build(target.bssid.lower())
+        for field in ('assessment_mode','target_network','frame_statistics','capture_metadata'):
+            if actual[field]!=full[field]: raise ValueError('Output differs from actual capture metadata')
+        actual_refs={r['id']:r for r in actual['evidence_references']}
+        saved_refs={r['id']:r for r in full['evidence_references']}
+        if any(saved_refs.get(k)!=v for k,v in actual_refs.items()): raise ValueError('Capture evidence references mismatch')
+        if not any(t['bssid']==target.bssid.lower() for t in targets):
+            raise ValueError('Output capture does not contain the selected target')
+
+
+def assess(adapter, ap, cancel, report, duration=60, *, root=None, auto_analyze=False, connected_request=None, decide_partial=None):
     try:
         if adapter["bus"] != "USB" or adapter["id"] != ap.interface_id:
             raise ValueError("Scan again with the selected USB adapter")
+        ap.bssid=ap.bssid.lower()
         with exclusive_usb(adapter["id"]):
-            result = _assess(adapter, ap, cancel, report, duration, root, connected_request)
+            for retry in range(2):
+                try:
+                    result = _assess(adapter, ap, cancel, report, duration, root, connected_request, decide_partial)
+                    break
+                except RetryCollectionRequested:
+                    if retry: raise InterruptedError('Collection retry limit reached; attempts retained')
     finally:
         if connected_request is not None:
             connected_request.take_secret()
@@ -179,7 +231,7 @@ def assess(adapter, ap, cancel, report, duration=60, *, root=None, auto_analyze=
     return result
 
 
-def _assess(adapter, ap, cancel, report, duration, root, connected_request):
+def _assess(adapter, ap, cancel, report, duration, root, connected_request, decide_partial=None):
     mode = "Connected" if connected_request is not None else "Passive"
     with AssessmentAttempt(root, ap.ssid, ap.ssid == "", cancel, report, "live_capture", mode=mode) as attempt:
         attempt.stage("Preparing Capture")
@@ -201,6 +253,7 @@ def _assess(adapter, ap, cancel, report, duration, root, connected_request):
         passive_failure = None
         try:
             capture.run(adapter, ap, duration, path, cancel, progress)
+            context.update(target_channel=ap.metadata.get("channel"), frequency_mhz=ap.metadata.get("frequency_mhz"))
             attempt.stage("Extracting Security Features")
             if not path.is_file() or not path.stat().st_size:
                 raise ValueError("NO_EVIDENCE: capture file is missing or empty")
@@ -214,24 +267,36 @@ def _assess(adapter, ap, cancel, report, duration, root, connected_request):
                 raise
             passive_failure = {"stage": attempt.phase, "reason": str(exc)[:800]}
             logger.warning("Passive evidence unavailable after USB restoration: %s", passive_failure["reason"])
+        if passive_failure:
+            if decide_partial is None:
+                raise ValueError('Complete Assessment requires Passive Evidence; Partial was not accepted')
+            choice=decide_partial('passive_unavailable')
+            if choice=='retry': raise RetryCollectionRequested('Retry requested; previous attempt retained')
+            if choice!='partial': raise InterruptedError('Complete evidence unavailable; Partial was not accepted')
         connected = None
         if connected_request is not None:
             attempt.stage("Connecting selected USB to the confirmed AP")
             connected = connect_usb(adapter, ap, connected_request, cancel)
             if connected["link"] and connected["link"]["bssid"] != ap.bssid.lower():
                 connected = connected_failed("bssid_or_channel_mismatch")
+        if connected is not None and (connected['status']!='completed' or connected['outcome']!='verified'):
+            raise ValueError('Connected evidence unavailable: '+connected['outcome']+'; '+(passive_failure['reason'] if passive_failure else 'Complete Assessment not published; evidence retained.'))
         if passive_failure:
             if not connected["link"]:
                 raise ValueError(f'Passive evidence unavailable during {passive_failure["stage"]}: '
                                  f'{passive_failure["reason"]}\nConnected evidence unavailable: {connected["outcome"]}')
             data = service.build_connected_only(ap, connected, passive_failure, cancel, attempt.stage)
             path.unlink(missing_ok=True)
+            attempt.stage("Validating assessment output...")
+            validate_output(data,None,ap,cancel)
             result = attempt.finish(data, None)
         else:
             data = service.build_evidence(assessment, ap.bssid.lower(), cancel=cancel, report=attempt.stage,
                                           connected=connected)
             if not data["quality"]["target_observed"]:
                 raise ValueError("NO_EVIDENCE: no valid target advertisement")
+            attempt.stage("Validating assessment output...")
+            validate_output(data,path,ap,cancel)
             result = attempt.finish(data, path.name)
     return result
 

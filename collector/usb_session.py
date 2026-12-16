@@ -11,6 +11,27 @@ import stat
 _active = ContextVar("swa_usb_sessions", default=frozenset())
 
 
+class ReceptionUnavailable(ValueError):
+    """Measured readiness failure, without inferring a kernel/firmware cause."""
+
+    def __init__(self, rx_deltas, *, targeted=True):
+        deltas = list(rx_deltas)
+        if any(value is not None and value > 0 for value in deltas):
+            outcome = "target_not_observed" if targeted else "beacon_not_observed"
+            detail = "USB received frames, but the target Beacon was not observed; check target/channel." if targeted else "USB RX advanced, but no Beacon metadata was verified on the test channel."
+        elif deltas and all(value == 0 for value in deltas):
+            outcome = "rx_silent"
+            detail = "USB RX counter did not advance; driver/firmware/RF cause is unconfirmed."
+        else:
+            outcome = "rx_counter_unavailable"
+            detail = "USB RX counters were unavailable or reset; radio-wide silence cannot be established."
+        self.usb_reception = {"outcome": outcome, "rx_deltas": deltas}
+        counter = ", ".join("unavailable" if value is None else str(value) for value in deltas)
+        subject="target Beacon" if targeted else "Beacon metadata"
+        super().__init__(f"NO_EVIDENCE: no usable {subject} across {len(deltas)} monitor checks "
+                         f"(USB RX deltas: {counter}). Main capture did not start. {detail}")
+
+
 def lease_directory(uid):
     runtime = Path("/run/user") / str(uid)
     return (runtime if runtime.is_dir() else Path("/tmp")) / f"secure-wave-usb-{uid}"

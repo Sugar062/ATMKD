@@ -71,12 +71,12 @@ def test_linux_adapter_and_channel_parsers():
 
 
 def test_tplink_decimal_frequency_and_phy_mapping(monkeypatch):
-    iw = "phy#2\n    Interface wlxe443cf40dbf2\nphy#1\n    Interface wlp2s0"
+    iw = "phy#2\n    Interface wlx021122334466\nphy#1\n    Interface wlp2s0"
     execute = Mock(side_effect=[iw, TPLINK_PHY, PHY])
     monkeypatch.setattr(linux, "tool", lambda name: name)
     monkeypatch.setattr(linux, "execute", execute)
     usb, internal = linux.discover_adapters()
-    assert (usb["id"], usb["phy"]) == ("wlxe443cf40dbf2", "phy2")
+    assert (usb["id"], usb["phy"]) == ("wlx021122334466", "phy2")
     assert (internal["id"], internal["phy"]) == ("wlp2s0", "phy1")
     assert [call.args[0] for call in execute.call_args_list] == [
         ["iw", "dev"], ["iw", "phy", "phy2", "info"], ["iw", "phy", "phy1", "info"],
@@ -320,9 +320,9 @@ def test_live_lifecycle_always_releases_helper(monkeypatch, tmp_path, finish):
     proc.poll.side_effect = [None, 0, 0]
     if finish == "dumpcap_error": proc.returncode = 1
     if finish == "lease_error": lease.returncode = 1
-    probe = Mock(stdout=io.BytesIO(classic(beacon())), returncode=0)
-    probe.poll.return_value = 0
-    monkeypatch.setattr(live.subprocess, "Popen", Mock(side_effect=[lease, probe, proc]))
+    readiness=Mock(return_value=1)
+    monkeypatch.setattr(live.LiveCapture,"_metadata_probe",readiness)
+    monkeypatch.setattr(live.subprocess, "Popen", Mock(side_effect=[lease, proc]))
     instance, cancel = live.LiveCapture(), threading.Event()
     def report(text):
         if text.startswith("CAPTURING:"):
@@ -337,13 +337,11 @@ def test_live_lifecycle_always_releases_helper(monkeypatch, tmp_path, finish):
     assert lease.stdin.closed and lease.wait.called and not instance.active
     assert instance.restoration_confirmed is (finish != "restore_missing")
     assert live.subprocess.Popen.call_args_list[0].args[0][-3:] == ["wlx123", "2412", "30"]
-    probe_args = live.subprocess.Popen.call_args_list[1].args[0]
-    final_args = live.subprocess.Popen.call_args_list[2].args[0]
-    assert probe_args[probe_args.index("-f") + 1] == f"type mgt subtype beacon and wlan addr3 {BSSID}"
+    final_args = live.subprocess.Popen.call_args_list[1].args[0]
+    assert readiness.call_args.args[1]==2412 and readiness.call_args.args[3]==BSSID
     assert "type mgt subtype auth" in final_args[final_args.index("-f") + 1]
-    assert probe_args[-3:] == final_args[-3:] == ["-P", "-w", "-"]
-    assert probe_args[probe_args.index("-c") + 1] == "20000"
-    assert "duration:5" in probe_args and "duration:30" in final_args
+    assert final_args[-3:] == ["-P", "-w", "-"]
+    assert "duration:30" in final_args
     assert not list(tmp_path.glob("*/probe.pcapng"))
 
 
@@ -397,13 +395,14 @@ def test_live_rejects_changed_phy_before_starting_helper(monkeypatch, tmp_path):
     popen.assert_not_called()
 
 
-@pytest.mark.parametrize("beacon_counts, rx_step", [([0, 1, 12], 1), ([0, 0, 0], 1), ([0, 0, 0], 0)])
+@pytest.mark.parametrize("beacon_counts, rx_step", [([0, 1, 12], 0), ([0, 0, 0], 1), ([0, 0, 0], 0)])
 def test_live_restarts_over_same_helper_pipe(monkeypatch, tmp_path, beacon_counts, rx_step):
     adapter = {"id": "wlx123", "phy": "phy1", "bus": "USB"}
     target = SimpleNamespace(bssid=BSSID, interface_id="wlx123", metadata={"frequency_mhz": 2412})
     instance = live.LiveCapture()
     monkeypatch.setattr(instance, "_verify_target", Mock())
-    monkeypatch.setattr(instance, "_dumpcap", Mock(side_effect=beacon_counts))
+    monkeypatch.setattr(instance, "_metadata_probe", Mock(side_effect=beacon_counts[:-1] if beacon_counts[-1] else beacon_counts))
+    monkeypatch.setattr(instance, "_dumpcap", Mock(return_value=beacon_counts[-1]))
     # An increasing RX counter does not establish reception of the target Beacon.
     monkeypatch.setattr(live, "receive_count", Mock(side_effect=(i * rx_step for i in range(6))))
     monkeypatch.setattr(live, "tool", lambda name: name)
@@ -429,12 +428,13 @@ def test_live_restarts_over_same_helper_pipe(monkeypatch, tmp_path, beacon_count
         assert instance.run(adapter, target, 30, path, threading.Event()) == path
         assert instance._dumpcap.call_args.kwargs["phase"] == "capture"
     else:
-        with pytest.raises(ValueError, match=rf"NO_EVIDENCE.*USB RX deltas: {rx_step}, {rx_step}, {rx_step}"):
+        with pytest.raises(ValueError, match=rf"NO_EVIDENCE.*USB RX deltas: {rx_step}"):
             instance.run(adapter, target, 30, path, threading.Event())
-        assert instance._dumpcap.call_count == 3
+        assert instance._metadata_probe.call_count == (1 if rx_step else 3)
+        instance._dumpcap.assert_not_called()
         assert not path.exists()
     launch.assert_called_once()
-    recovery_count = beacon_counts.count(0) - (not beacon_counts[-1])
+    recovery_count = 0 if rx_step else beacon_counts.count(0) - (not beacon_counts[-1])
     assert [call.args[0] for call in stdin.write.call_args_list] == [b"R", b"A"] * recovery_count
     assert instance._verify_target.call_count == recovery_count + 1
     stdin.close.assert_called_once()

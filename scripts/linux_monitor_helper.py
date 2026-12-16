@@ -93,6 +93,98 @@ def restore(interface, original):
 MAX_RESTARTS = 2
 
 
+def supports_interface_recreation(device):
+    device = Path(device)
+    driver = device / "driver"
+    if not driver.is_symlink() or driver.resolve().name != "rtl8xxxu":
+        return False
+    for parent in device.parents:
+        vendor, product = parent / "idVendor", parent / "idProduct"
+        if vendor.is_file() and product.is_file():
+            return (vendor.read_text().strip(), product.read_text().strip()) == ("2357", "010c")
+    return False
+
+
+def packet_capture_present(interface):
+    index=(Path('/sys/class/net')/interface/'ifindex').read_text().strip()
+    lines=Path('/proc/net/packet').read_text().splitlines()
+    if lines:
+        column=lines[0].split().index('Iface')
+        if any(len(row.split())>column and row.split()[column]==index and
+               (row.split()[2]=='3' or row.split()[3]=='0003') for row in lines[1:]):
+            return True
+    return False
+
+
+def verify_idle(interface):
+    """Root-side verification, scoped to this USB; never request secrets."""
+    if packet_capture_present(interface):
+        raise RuntimeError('USB has an active packet capture; recovery refused')
+    from gi.repository import Gio, GLib
+    bus=Gio.bus_get_sync(Gio.BusType.SYSTEM,None)
+    nm='org.freedesktop.NetworkManager';root='/org/freedesktop/NetworkManager'
+    def call(service,path,iface,method,sig=None,args=()):
+        return bus.call_sync(service,path,iface,method,GLib.Variant(sig,args) if sig else None,
+                             None,Gio.DBusCallFlags.NONE,2000,None).unpack()
+    def props(service,path,iface):
+        return call(service,path,'org.freedesktop.DBus.Properties','GetAll','(s)',(iface,))[0]
+    device=call(nm,root,nm,'GetDeviceByIpIface','(s)',(interface,))[0]
+    d=props(nm,device,nm+'.Device')
+    if d['ActiveConnection']!='/' or d['State'] not in (10,30):
+        raise RuntimeError('Selected USB is busy; disconnect its active connection before recovery')
+    profiles=call(nm,root+'/Settings',nm+'.Settings','ListConnections')[0]
+    if len(profiles)>128: raise RuntimeError('Too many profiles for bounded recovery preflight')
+    verify_by=time.monotonic()+5
+    for path in profiles:
+        if time.monotonic()>verify_by: raise RuntimeError('Recovery profile verification timed out')
+        c=call(nm,path,nm+'.Settings.Connection','GetSettings')[0].get('connection',{})
+        if c.get('id')=='Secure Wave Connected Assessment' and c.get('interface-name')==interface:
+            raise RuntimeError('Assessment profile cleanup is not complete; recovery refused')
+    sup='fi.w1.wpa_supplicant1'
+    state='interface_absent'
+    try:
+        path=call(sup,'/fi/w1/wpa_supplicant1',sup,'GetInterface','(s)',(interface,))[0]
+    except GLib.Error as exc:
+        if Gio.DBusError.get_remote_error(exc)!='fi.w1.wpa_supplicant1.InterfaceUnknown':
+            raise RuntimeError('Cannot verify USB supplicant state') from None
+    else:
+        state=props(sup,path,sup+'.Interface')['State']
+        if state not in ('disconnected','inactive','interface_disabled'):
+            raise RuntimeError('USB supplicant is busy; recovery refused')
+    print('STATE '+json.dumps(dict(nm_state=d['State'],supplicant=state,temporary_profiles=0)),flush=True)
+
+
+def reinitialize_interface(interface, original):
+    """Recreate only the selected VIF, on its existing single-interface USB PHY."""
+    if snapshot(interface)!=original:
+        raise RuntimeError('USB state changed before interface reinitialization')
+    phy=Path('/sys/class/ieee80211')/original['phy']
+    def same_radio():
+        if str((phy/'device').resolve(strict=True))!=original['device']:
+            raise RuntimeError('USB PHY identity changed; refusing interface recreation')
+    def create():
+        same_radio()
+        if (Path('/sys/class/net')/interface).exists():
+            raise RuntimeError('Interface name already in use')
+        # Never add a VIF to a different/shared radio, even after a failed add.
+        radio=next((r for r in re.split(r'(?m)^phy#',run('iw','dev'))
+                    if r.startswith(original['phy'][3:]+'\n')), '')
+        if re.search(r'^\s*Interface ',radio,re.M):
+            raise RuntimeError('USB PHY acquired another interface; recreation refused')
+        run('iw','phy',original['phy'],'interface','add',interface,'type','managed','addr',original['mac'])
+    same_radio()
+    run('nmcli','device','set',interface,'managed','no')
+    run('ip','link','set','dev',interface,'down')
+    run('iw','dev',interface,'del')
+    try:
+        create()
+    finally:
+        # One rollback creation if add failed; no reset/reload and no RX retries.
+        if not (Path('/sys/class/net')/interface).exists():
+            create()
+        restore(interface,original)
+
+
 def frequency_pattern(phy, frequency):
     capabilities = run("iw", "phy", phy, "info")
     if not re.search(r"^\s*\* monitor\s*$", capabilities, re.M):
@@ -128,15 +220,18 @@ def read_command():
     return os.read(sys.stdin.fileno(), 1)
 
 
-def lease(interface, frequency, duration):
+def lease(interface, frequency, duration, *, recovery=False):
     if not 1 <= duration <= 300 or not 2300 <= frequency <= 7125:
         raise ValueError("Capture duration/frequency outside allowed range")
     original = snapshot(interface)
+    if recovery:
+        verify_idle(interface)
     pattern = frequency_pattern(original["phy"], frequency)
     if select.select([sys.stdin], [], [], 0)[0]:
         return
     deadline = time.monotonic() + duration + 90
     needs_restore = False
+    reinitialized = False
     try:
         for attempt in range(1 + MAX_RESTARTS):
             needs_restore = True
@@ -146,13 +241,26 @@ def lease(interface, frequency, duration):
             command = wait_command(interface, original, deadline)
             if not command:
                 return
-            if command != b"R" or attempt == MAX_RESTARTS:
+            if command not in (b"R", b"I") or attempt == MAX_RESTARTS:
                 raise ValueError("Invalid or repeated monitor restart request")
+            if command == b'I' and attempt != 1:
+                raise ValueError('Interface recreation is allowed once after soft recovery only')
+            if command == b'I' and not supports_interface_recreation(original["device"]):
+                raise ValueError("Interface recreation requires the validated USB and driver")
 
             restore(interface, original)
             needs_restore = False
             if original["managed"] == "yes":
                 wait_for_disconnected(interface, deadline)
+            if recovery or command == b'I':
+                verify_idle(interface)
+                if command == b'I':
+                    reinitialized=True
+                    needs_restore=True
+                    reinitialize_interface(interface,original)
+                    needs_restore=False
+                    if original['managed']=='yes':
+                        wait_for_disconnected(interface,deadline)
             print("MANAGED", flush=True)
             command = wait_command(interface, original, deadline, scanning=True)
             if not command:
@@ -165,16 +273,22 @@ def lease(interface, frequency, duration):
     finally:
         if needs_restore:
             restore(interface, original)
+        if recovery or reinitialized:
+            if original['managed']=='yes':
+                wait_for_disconnected(interface,time.monotonic()+5,cancellable=False)
+            verify_idle(interface)
         print("RESTORED", flush=True)
 
 
-def wait_for_disconnected(interface, deadline):
+def wait_for_disconnected(interface, deadline, *, cancellable=True):
     ready_by = min(deadline, time.monotonic() + 5)
     while time.monotonic() < ready_by:
         if run("nmcli", "-g", "GENERAL.STATE", "device", "show", interface).split()[:1] == ["30"]:
             return
-        if select.select([sys.stdin], [], [], .1)[0]:
+        if cancellable and select.select([sys.stdin], [], [], .1)[0]:
             raise InterruptedError("Monitor recovery stopped while NetworkManager was starting")
+        if not cancellable:
+            time.sleep(.1)
     raise RuntimeError("NetworkManager did not return USB to disconnected state")
 
 
@@ -195,7 +309,7 @@ def interrupted(signum, frame):
 
 def main():
     import fcntl
-    if os.geteuid() != 0 or len(sys.argv) != 5 or sys.argv[1] != "--session-v2":
+    if os.geteuid() != 0 or len(sys.argv) != 5 or sys.argv[1] not in ("--session-v2", "--recover-v1"):
         raise PermissionError("Run installed helper through pkexec: --session-v2 interface frequency duration")
     interface, frequency, duration = sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
     # One lease prevents two windows/processes from racing on the same USB radio.
@@ -203,7 +317,7 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             signal.signal(sig, interrupted)
-        lease(interface, frequency, duration)
+        lease(interface, frequency, duration, recovery=sys.argv[1]=='--recover-v1')
 
 
 if __name__ == "__main__":

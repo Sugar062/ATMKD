@@ -59,7 +59,7 @@ def test_verified_restoration_publishes_connected_only(tmp_path, monkeypatch, ki
     monkeypatch.setattr(workflow, "connect_usb", connect)
     monkeypatch.setattr(workflow.WifiEvidenceService, "inspect_capture", inspect)
     monkeypatch.setattr(workflow, "is_configured", lambda: False)
-    result = workflow.assess(USB, AP, Event(), messages.append, root=storage.location, connected_request=spec)
+    result = workflow.assess(USB, AP, Event(), messages.append, root=storage.location, connected_request=spec, decide_partial=lambda _: "partial")
     assert any(message.startswith("Connecting selected USB") for message in messages)
     folder = result["folder"]
     assert folder.name.startswith("Lab_AP__Connected__")
@@ -135,7 +135,7 @@ def test_unusable_attempts_keep_diagnostics_and_do_not_publish(tmp_path, monkeyp
 
     monkeypatch.setattr(workflow.LiveCapture, "run", capture)
     with pytest.raises((InterruptedError, ValueError)):
-        workflow.assess(USB, AP, cancel, lambda _: None, root=tmp_path, connected_request=spec)
+        workflow.assess(USB, AP, cancel, lambda _: None, root=tmp_path, connected_request=spec, decide_partial=lambda _: "partial")
     (folder,) = (tmp_path / FAILED_DIR).iterdir()
     assert folder.name.startswith(f'Lab_AP__{"Passive" if spec is None else "Connected"}__')
     reason = json.loads((folder / "failure.json").read_text())["reason"]

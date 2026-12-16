@@ -1,5 +1,7 @@
 # Báo cáo triển khai Connected Assessment
 
+> Update 2026-12-16: hardware testing exposed replacement of a supplied wrong credential when using NOT_SAVED. The current volatile/client-bound profile uses psk-flags=0 for NM-memory ownership, disables WPS and verifies secret consistency on its own temporary profile. Transient NEED_AUTH is allowed; a timeout in NEED_AUTH is authentication_unconfirmed. Cleanup additionally waits for the selected USB to become idle, and parent cancellation preserves InterruptedError. See ghi chép điều tra cục bộ. The design text and results below describe the historical implementation unless superseded by that report.
+
 Mốc HEAD là `0e00d1a88b6e674cba0b83c8e6937b4b86a62f35` trên `feature/advanced-passive`. Working tree đã có Level 2 và bản sửa staging/capture rỗng. Tiếp tục phát triển ngay trên working tree đó.
 
 ## Luồng sử dụng và lưu trữ

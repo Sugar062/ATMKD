@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 
 from collector.reader import execute, tool
+from collector.usb_session import exclusive_usb
 
 
 def normalize_frequency_mhz(value):
@@ -138,13 +140,31 @@ def parse_scan(output, interface):
                       warnings=["Scan summaries are not security assessments or frame evidence."])
 
 
+_recent_targets={}
+
+def recent_target(adapter,bssid,max_age=10):
+    cached=_recent_targets.get(adapter['id'])
+    if cached is None: return None
+    observed,identity,targets=cached
+    if time.monotonic()-observed>max_age: return None
+    if identity!=tuple(adapter.get(k) for k in ('device_path','phy','mac')): return None
+    metadata=targets.get(bssid.lower())
+    return dict(metadata) if metadata else None
+
+
 def scan(interface, cancel=None):
     adapters = discover_adapters(cancel)
     if interface not in {a["id"] for a in adapters}:
         raise ValueError("Select an available Wi-Fi adapter explicitly")
-    output = execute([tool("nmcli"), "--terse", "--escape", "yes", "--fields",
-                      "SSID,BSSID,CHAN,FREQ,SIGNAL,SECURITY,WPA-FLAGS,RSN-FLAGS", "device", "wifi", "list",
-                      "ifname", interface, "--rescan", "yes"], cancel, timeout=45)
-    result = parse_scan(output, interface)
-    result.interfaces = adapters
-    return result
+    # Scans can retune the radio. Use the same lease as capture/Connected,
+    # including standalone scans from a second window or process.
+    with exclusive_usb(interface):
+        output = execute([tool("nmcli"), "--terse", "--escape", "yes", "--fields",
+                          "SSID,BSSID,CHAN,FREQ,SIGNAL,SECURITY,WPA-FLAGS,RSN-FLAGS", "device", "wifi", "list",
+                          "ifname", interface, "--rescan", "yes"], cancel, timeout=45)
+        result = parse_scan(output, interface)
+        result.interfaces = adapters
+        selected=next(a for a in adapters if a['id']==interface)
+        _recent_targets[interface]=(time.monotonic(),tuple(selected.get(k) for k in ('device_path','phy','mac')),
+                                    {a.bssid.lower():dict(a.metadata) for a in result.access_points})
+        return result

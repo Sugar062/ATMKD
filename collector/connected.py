@@ -67,6 +67,10 @@ def _connect_usb(adapter, ap, request, cancel):
         if process.returncode:
             return failed("worker_unavailable")
         return json.loads(output)
+    except InterruptedError:
+        # InterruptedError is an OSError subclass. Preserve cancellation instead
+        # of relabeling it as worker_unavailable after the child cleans up.
+        raise
     except (OSError, ValueError):
         return failed("worker_unavailable")
     finally:
