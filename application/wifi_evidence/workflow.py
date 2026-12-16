@@ -1,6 +1,7 @@
 """Private, single-target assessment built on the existing capture and import services."""
 import json
 import logging
+import re
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -63,18 +64,22 @@ def analyze_saved(folder):
         if replay.name not in manifest["files"]:
             manifest["files"].append(replay.name)
     status = "AI analysis failed"
+    failure_reason = None
     try:
         result = get_analyzer().analyze(**payload)
         validate_ai_output(result, **payload)
-    except Exception:
-        # Do not persist provider exceptions, which may contain credentials.
-        pass
+    except Exception as exc:
+        # Preserve an actionable local error while removing likely credentials.
+        failure_reason = re.sub(r"(?i)(bearer\s+)[^\s,;]+", r"\1[redacted]", str(exc))[:500]
+        status = f"AI analysis failed: {failure_reason}"
     else:
         if result["analysis_status"] == "completed":
             write_json(folder / "ai_output.json", result)
             manifest["files"].append("ai_output.json")
             status = "AI analysis completed"
     manifest["ai_status"] = status
+    if failure_reason:
+        manifest["ai_error"] = failure_reason
     temporary = folder / (uuid4().hex + ".tmp")
     write_json(temporary, manifest)
     temporary.replace(folder / "manifest.json")

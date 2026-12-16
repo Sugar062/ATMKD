@@ -1,5 +1,7 @@
 # Bàn giao tích hợp AI cho Secure Wave Analyzer
 
+For the optional direct local Qwen3 base + LoRA runtime, installation, Ubuntu environment settings, and use in **Analyze with AI**, see [Local Qwen Setup](LOCAL_QWEN_SETUP.md).
+
 ## Chạy ứng dụng và tạo đầu vào
 
 Level 2 được phát triển trên nhánh `feature/advanced-passive`. Trên Ubuntu đã cài dependencies, chạy từ thư mục dự án.
