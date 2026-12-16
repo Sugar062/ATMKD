@@ -3,8 +3,12 @@ import re
 
 from jsonschema import Draft202012Validator
 
+from collector.management import EVENT_FIELDS
 from ai_core.input import reject_identifiers, schema
+from processing.connected import observations as connected_observations
 from processing.technical_rules import AKMS, CIPHERS, FAMILIES, KNOWLEDGE, known, profiles, selectors
+
+MANAGEMENT_TOPICS = {"evidence.advanced_management", "wifi.association_observations", "wifi.disconnect_observations"}
 
 SEVERITY = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}
 # Catch direct unsupported assertions. This is not a natural-language verifier.
@@ -14,6 +18,8 @@ UNSUPPORTED_ASSERTION = re.compile(
     r"firmware (?:is )?(?:current|outdated|vulnerable)|"
     r"(?:clients?|stations?) (?:have |has )?(?:negotiated|authenticated successfully)|"
     r"pmf (?:was|is) negotiated|"
+    r"association (?:request |response )?(?:proves|establishes) (?:successful |completed )?(?:authentication|connection|negotiation)|"
+    r"(?:deauthentication|disassociation) (?:event |frame )?(?:proves|confirms|was) (?:an? )?attack|"
     r"(?:no|zero) attacks? (?:occurred|took place)|"
     r"(?:absolutely|completely) secure)\b", re.I)
 
@@ -40,8 +46,15 @@ def validate_ai_output(result: dict, evidence: dict, knowledge: list[dict]) -> N
         return
     variants = {v["evidence_id"]: v["features"] for v in evidence.get("advertised_security", [])}
     evidence_ids = set(variants)
-    evidence_ids.update(ref for event in evidence.get("observations", {}).get("connection_events", [])
-                        for ref in event.get("evidence_refs", []))
+    observations = evidence.get("observations", {})
+    event_refs = {ref: event for event in observations.get("connection_events", [])
+                  for ref in event.get("evidence_refs", [])}
+    advanced = "advanced_passive" in observations
+    evidence_ids.update(event_refs)
+    connected_refs = connected_observations(evidence["connected"]) if "connected" in evidence else {}
+    contradicted_policies = {check["evidence_id"] for check in evidence.get("connected", {}).get("verification", [])
+                             if check["expected_access"] == "blocked" and check["observed"] == "reachable"}
+    evidence_ids.update(connected_refs)
     knowledge_ids = {item["knowledge_id"] for item in knowledge}
     findings = result["findings"] + result["positive_findings"]
     disagreements = result.get("rule_disagreements", [])
@@ -71,11 +84,35 @@ def validate_ai_output(result: dict, evidence: dict, knowledge: list[dict]) -> N
         if not item["evidence_refs"] or (strict and not item["knowledge_refs"]):
             raise ValueError("Finding lacks grounded evidence or knowledge")
         category = item["category"]
-        if category in FAMILIES:
+        if category in {"connected_observation", "connected_policy"}:
+            if category == "connected_policy":
+                if (not strict or "severity" not in item or item["claim"] != {"field": "observed", "value": "reachable"}
+                        or not set(item["evidence_refs"]) <= contradicted_policies):
+                    raise ValueError("Connected policy findings require direct reachability against an explicitly blocked path")
+            elif not strict or "severity" in item:
+                raise ValueError("Connected metadata supports scoped observations only")
+            for ref in item["evidence_refs"]:
+                claim = item["claim"]
+                observed = connected_refs.get(ref, {}).get(claim["field"])
+                if (observed is None or observed[1] not in item["knowledge_refs"]
+                        or type(claim["value"]) is not type(observed[0]) or claim["value"] != observed[0]):
+                    raise ValueError("Connected claim does not match its observed field and Knowledge ID")
+        elif category == "management_event":
+            if not advanced or "severity" in item or not strict or not set(item["knowledge_refs"]) & MANAGEMENT_TOPICS:
+                raise ValueError("Management metadata supports scoped observations only")
+            for ref in item["evidence_refs"]:
+                event = event_refs.get(ref)
+                claim = item["claim"]
+                actual = known(event["features"], claim["field"]) if event else None
+                if claim["field"] not in EVENT_FIELDS or type(actual) is not int or type(claim["value"]) is not int or actual != claim["value"]:
+                    raise ValueError("Management claim does not match its observed fixed field")
+        elif category in FAMILIES:
             if item["knowledge_refs"] and not set(item["knowledge_refs"]) & KNOWLEDGE[category]:
                 raise ValueError("Knowledge reference does not support the finding category")
             for ref in item["evidence_refs"]:
                 features = variants.get(ref, {})
+                if advanced and ref in event_refs and category in {"akm", "cipher", "pmf"} and "severity" not in item:
+                    features = event_refs[ref]["features"]
                 if not supports_category(features, category):
                     raise ValueError("Evidence reference has no decoded field for the finding category")
                 if strict:

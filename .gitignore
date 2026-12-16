@@ -55,3 +55,10 @@ retrieved_knowledge.json
 ai_input.json
 ai_output.json
 ai_prompt.json
+manifest.json
+failure.json
+ai_input_replay.json
+Assessments/
+Failed_Assessments/
+.assessment-staging/
+docs/diagnostics/

@@ -3,15 +3,19 @@ import json
 from pathlib import Path
 
 from processing.technical_rules import AKMS, CIPHERS, PMF, known, profiles, selectors
+from processing.connected import observations as connected_observations
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CONTEXT_BYTES = 32_000
 
 
 def retrieve_knowledge(evidence: dict, enabled: bool = True, limit: int = 6,
-                       max_bytes: int = DEFAULT_CONTEXT_BYTES) -> list[dict]:
+                       max_bytes: int | None = None) -> list[dict]:
     if not enabled:
         return []
+    if max_bytes is None:
+        advanced = "advanced_passive" in evidence.get("observations", {})
+        max_bytes = DEFAULT_CONTEXT_BYTES + (8000 if advanced else 0) + (6000 if "connected" in evidence else 0)
     index = json.loads((ROOT / "index.json").read_text(encoding="utf-8"))["knowledge"]
     catalog = {item["id"]: item for item in index}
     required = {"evidence.passive_capture", "assessment.risk_uncertainty"}
@@ -45,8 +49,23 @@ def retrieve_knowledge(evidence: dict, enabled: bool = True, limit: int = 6,
             optional["wifi.wps"] = 1
         if known(features, "security_protocol"):
             optional["wifi.protocol"] = 2
-    if evidence.get("observations", {}).get("connection_events"):
-        required.add("wifi.authentication")
+    observations = evidence.get("observations", {})
+    events = observations.get("connection_events", [])
+    if events:
+        roles = {event.get("role") for event in events}
+        if observations.get("advanced_passive") is not None:
+            required.add("evidence.advanced_management")
+            if any(role and role.startswith(("association_", "reassociation_")) for role in roles):
+                required.add("wifi.association_observations")
+            if roles & {"deauthentication_observed", "disassociation_observed"}:
+                required.add("wifi.disconnect_observations")
+            if any(any(type(known(event["features"], bit)) is bool for bit in PMF) for event in events):
+                required.add("wifi.pmf")
+        else:
+            required.add("wifi.authentication")
+    if connected := evidence.get("connected"):
+        required.add("evidence.connected_limits")
+        required.update(topic for fields in connected_observations(connected).values() for _, topic in fields.values())
 
     result = []
     size = 2

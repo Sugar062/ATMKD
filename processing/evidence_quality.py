@@ -2,6 +2,11 @@
 
 
 def evidence_quality(full=None, target_channel=None):
+    if (full and full.get("assessment_mode") == "connected_only"
+            and full["extensions"]["connected_assessment"]["projection"]["connected_security"]):
+        return {"status": "PARTIAL_EVIDENCE", "target_observed": False, "passive_status": "unavailable",
+                "missing": ["Passive Beacon or Probe Response evidence"],
+                "next_step": "Review only the verified USB connection. Advertised security was not observed."}
     if not full or not full.get("advertised_security"):
         return {"status": "NO_EVIDENCE", "target_observed": False,
                 "missing": ["Valid target Beacon or Probe Response"],
@@ -23,6 +28,9 @@ def evidence_quality(full=None, target_channel=None):
             if isinstance(value, list) and any(suite.get("name") == "unknown" for suite in value if isinstance(suite, dict)):
                 missing.append(f"Unrecognized suite in {name}")
     damaged = full["capture_metadata"].get("malformed_frames", 0) or full["capture_metadata"].get("truncated_frames", 0)
+    advertisement_damage = full.get("extensions", {}).get("advertisement_damage")
+    if advertisement_damage is not None:
+        damaged = any(advertisement_damage.values())
     if damaged:
         missing.append("Untruncated, well-formed target frames")
     if target_channel is not None and full["target_network"].get("channel") != target_channel:

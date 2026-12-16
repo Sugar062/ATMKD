@@ -5,11 +5,13 @@ import re
 from pathlib import Path
 
 from ai_core.input import attach_context
-from collector.pipeline import Assessment, anonymize, validate
+from collector.passive_capture import has_projection_marker
+from collector.pipeline import Assessment, anonymize, connected_only_full, validate
 from collector.reader import PcapReader
-from collector.scope import LIVE_LIMITATIONS
+from collector.scope import ADVANCED_LIMITATIONS, LIVE_LIMITATIONS
 from knowledge_base.retriever import retrieve_knowledge
 from processing.compact_evidence import build_compact_evidence, json_size_report
+from processing.connected import LIMITATIONS as CONNECTED_LIMITATIONS, PASSIVE_UNAVAILABLE, connected_evidence
 from processing.evidence_quality import evidence_quality
 
 
@@ -27,22 +29,43 @@ class WifiEvidenceService:
         reader = self.reader or PcapReader()
         rows = reader.read(path, cancel=cancel)
         assessment = Assessment(rows, path, reader)
+        if capture_context is None and has_projection_marker(path):
+            capture_context = {"source": "import_capture", "capture_profile": "advanced_passive"}
         assessment.capture_context = capture_context
         access_points = assessment.access_points()
         if cancel is not None and cancel.is_set():
             raise InterruptedError("Capture import cancelled")
         return assessment, access_points
 
-    def build_evidence(self, assessment, bssid, anonymize_for_sharing=False, knowledge_enabled=True, cancel=None, report=lambda stage: None):
+    def build_evidence(self, assessment, bssid, anonymize_for_sharing=False, knowledge_enabled=True, cancel=None,
+                       report=lambda stage: None, connected=None):
         if cancel is not None and cancel.is_set():
             raise InterruptedError("Evidence processing cancelled")
         full = assessment.build(bssid)
         context = getattr(assessment, "capture_context", None)
-        if context and context.get("source") == "live_capture":
-            if bssid.lower() != context["target_bssid"].lower():
+        if context:
+            if context.get("source") == "live_capture" and bssid.lower() != context["target_bssid"].lower():
                 raise ValueError("Live evidence must match the explicitly selected target BSSID")
             full["extensions"]["collection"] = context
-            full["capture_limitations"].extend(LIVE_LIMITATIONS)
+            if context.get("capture_profile") == "advanced_passive":
+                full["capture_limitations"].extend(ADVANCED_LIMITATIONS)
+                if context.get("source") == "live_capture":
+                    full["capture_limitations"].extend(LIVE_LIMITATIONS[1:])
+            elif context.get("source") == "live_capture":
+                full["capture_limitations"].extend(LIVE_LIMITATIONS)
+        return self._finish(full, context, connected, anonymize_for_sharing, knowledge_enabled, cancel, report)
+
+    def build_connected_only(self, ap, connected, passive_failure, cancel, report):
+        if not connected.get("link") or connected["link"]["bssid"] != ap.bssid.lower():
+            raise ValueError("Partial Assessment requires a verified connection to the selected BSSID")
+        full = connected_only_full(ap, passive_failure)
+        full["capture_limitations"].append(PASSIVE_UNAVAILABLE)
+        return self._finish(full, None, connected, False, True, cancel, report)
+
+    def _finish(self, full, context, connected, anonymize_for_sharing, knowledge_enabled, cancel, report):
+        if connected is not None:
+            full["extensions"]["connected_assessment"] = connected_evidence(connected)
+            full["capture_limitations"].extend(CONNECTED_LIMITATIONS)
         quality = evidence_quality(full, context.get("target_channel") if context else None)
         full["extensions"]["evidence_quality"] = quality
         validate(full)
@@ -75,6 +98,10 @@ class WifiEvidenceService:
         files["manifest.json"] = {
             "assessment_id": shared["assessment_id"], "schema_version": shared["schema_version"],
             "created_at": shared["created_at"], "capture_source": context.get("source", "import_capture"),
+            "assessment_mode": "Connected" if "connected" in compact else "Passive",
+            **({"passive_status": "unavailable",
+                "analysis_contract_version": compact["assessment_context"]["contract_version"]}
+               if shared["assessment_mode"] == "connected_only" else {}),
             "capture_limitations": shared["capture_limitations"],
             "evidence_quality": shared.get("extensions", {}).get("evidence_quality", evidence_quality(shared)),
             "anonymized": anonymized, "files": [*files, "manifest.json"],

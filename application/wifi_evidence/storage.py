@@ -8,6 +8,9 @@ import tempfile
 import unicodedata
 from uuid import uuid4
 
+STAGING_DIR = ".assessment-staging"
+FAILED_DIR = "Failed_Assessments"
+
 
 def config_dir():
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "secure-wave"
@@ -108,10 +111,12 @@ def safe_ssid(ssid, *, hidden=False):
     return clean
 
 
-def create_assessment_folder(root, ssid, *, hidden=False, now=None):
+def create_assessment_folder(root, ssid, *, hidden=False, now=None, mode="Passive"):
+    if mode not in {"Passive", "Connected"}:
+        raise ValueError("Unknown Assessment mode")
     root = prepare_root(root)
     timestamp = (now or datetime.now()).astimezone().strftime("%Y-%m-%d_%H-%M-%S")
-    prefix = f"{safe_ssid(ssid, hidden=hidden)}__{timestamp}"
+    prefix = f"{safe_ssid(ssid, hidden=hidden)}__{mode}__{timestamp}"
     for _ in range(32):
         folder = root / f"{prefix}__{uuid4().hex[:6]}"
         try:

@@ -2,7 +2,7 @@ from collections import Counter
 from .normalization import number, boolean
 
 NAMES = {0:'Association Request',1:'Association Response',2:'Reassociation Request',3:'Reassociation Response',
-         4:'Probe Request',5:'Probe Response',8:'Beacon',10:'Disassociation',11:'Authentication',12:'Deauthentication',
+         4:'Probe Request',5:'Probe Response',8:'Beacon',10:'Disassociation',11:'Authentication',12:'Deauthentication',13:'Action',
          27:'RTS',28:'CTS',29:'ACK',32:'Data',36:'Null Data',40:'QoS Data',44:'QoS Null'}
 def first(row, key):
     values = row.get(key, [])

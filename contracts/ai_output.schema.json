@@ -270,7 +270,9 @@
                         "cipher",
                         "akm",
                         "pmf",
-                        "wps"
+                        "wps",
+                        "management_event",
+                        "connected_policy"
                       ]
                     },
                     "evidence_refs": {
@@ -294,7 +296,9 @@
                         "cipher",
                         "akm",
                         "pmf",
-                        "wps"
+                        "wps",
+                        "management_event",
+                        "connected_observation"
                       ]
                     },
                     "evidence_refs": {

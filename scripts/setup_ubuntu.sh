@@ -11,7 +11,7 @@ if [[ ${EUID} == 0 ]]; then
 fi
 if [[ ${1:-} != --check ]]; then
     sudo apt-get update
-    sudo apt-get install -y python3 python3-venv python3-tk tshark iw iproute2 usbutils network-manager policykit-1
+    sudo apt-get install -y python3 python3-venv python3-tk python3-gi gir1.2-glib-2.0 tshark iw iproute2 usbutils network-manager policykit-1
     # No policy granting passwordless elevation is installed.
     sudo install -d -o root -g root -m 0755 /usr/local/lib/secure-wave
     sudo install -o root -g root -m 0644 scripts/linux_monitor_helper.py /usr/local/lib/secure-wave/linux_monitor_helper.py
@@ -23,6 +23,7 @@ for command in python3 tshark dumpcap iw ip lsusb nmcli pkexec; do
     command -v "$command" || { echo "Missing dependency: $command" >&2; exit 1; }
 done
 python3 -c 'import tkinter, sqlite3'
+/usr/bin/python3 -c 'from gi.repository import Gio, GLib'
 .venv/bin/python -c 'import jsonschema; import tkinter'
 if [[ ! -f /usr/local/lib/secure-wave/linux_monitor_helper.py ]]; then
     echo 'Monitor helper missing; run setup without --check.' >&2

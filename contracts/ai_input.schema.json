@@ -36,7 +36,8 @@
     "assessment_mode": {
       "enum": [
         "import_capture",
-        "mock"
+        "mock",
+        "connected_only"
       ]
     },
     "target_network": {
@@ -140,7 +141,10 @@
           ]
         },
         "tshark_version": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "start_epoch": {
           "type": [
@@ -167,11 +171,17 @@
           }
         },
         "truncated_frames": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
         },
         "malformed_frames": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
         },
         "scope": {
@@ -199,7 +209,8 @@
           "kind": {
             "enum": [
               "pcap",
-              "synthetic"
+              "synthetic",
+              "local_connection"
             ]
           },
           "sha256": {
@@ -213,7 +224,6 @@
     },
     "advertised_security": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -554,6 +564,19 @@
                     "null"
                   ]
                 }
+              },
+              "role": {
+                "enum": [
+                  "authentication_observed",
+                  "authentication_response",
+                  "association_requested",
+                  "association_response",
+                  "reassociation_requested",
+                  "reassociation_response",
+                  "deauthentication_observed",
+                  "disassociation_observed",
+                  "sa_query_observed"
+                ]
               }
             }
           }
@@ -623,7 +646,10 @@
           }
         },
         "source_id": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "frame_numbers": {
           "type": "array",
@@ -820,7 +846,13 @@
           ]
         },
         "reason": {
-          "enum": ["not_observed", "unsupported", "malformed", "unknown", "not_applicable"]
+          "enum": [
+            "not_observed",
+            "unsupported",
+            "malformed",
+            "unknown",
+            "not_applicable"
+          ]
         },
         "value": {},
         "fields": {
@@ -876,5 +908,88 @@
         }
       ]
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "assessment_mode": {
+            "const": "connected_only"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "advertised_security": {
+            "maxItems": 0
+          },
+          "evidence_references": {
+            "maxItems": 0
+          },
+          "capture_metadata": {
+            "properties": {
+              "sha256": {
+                "const": null
+              },
+              "tshark_version": {
+                "const": null
+              },
+              "start_epoch": {
+                "const": null
+              },
+              "end_epoch": {
+                "const": null
+              },
+              "duration_seconds": {
+                "const": null
+              },
+              "truncated_frames": {
+                "const": null
+              },
+              "malformed_frames": {
+                "const": null
+              }
+            }
+          },
+          "radio_environment": {
+            "properties": {
+              "source_id": {
+                "const": null
+              },
+              "frame_numbers": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "advertised_security": {
+            "minItems": 1
+          },
+          "radio_environment": {
+            "properties": {
+              "source_id": {
+                "type": "string"
+              }
+            }
+          },
+          "capture_metadata": {
+            "properties": {
+              "tshark_version": {
+                "type": "string"
+              },
+              "truncated_frames": {
+                "type": "integer"
+              },
+              "malformed_frames": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
